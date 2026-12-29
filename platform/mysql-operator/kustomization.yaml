@@ -26,3 +26,24 @@ patches:
         path: /spec/template/spec/securityContext/seccompProfile
         value:
           type: RuntimeDefault
+      # The operator can hang on SIGTERM when MySQL stops at the same time: it
+      # held a node shutdown for 60s. It keeps no state, so it gets 10s.
+      - op: replace
+        path: /spec/template/spec/containers/0/args
+        value:
+          - bash
+          - -c
+          - |
+            stop() {
+              kill -TERM "$pid" 2>/dev/null
+              for _ in {1..10}; do
+                kill -0 "$pid" 2>/dev/null || exit 0
+                sleep 1
+              done
+              echo "operator still running 10s after SIGTERM: leaving"
+              exit 0
+            }
+            trap stop TERM
+            mysqlsh --log-level=@INFO --pym mysqloperator operator &
+            pid=$!
+            wait "$pid"
