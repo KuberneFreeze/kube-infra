@@ -1,6 +1,10 @@
 ---
 # Fresh install rendered by ArgoCD (helm template): nothing to look up.
 disableLookups: true
+envs:
+  # Without it, the operator looks the domain up at startup and crashes when the
+  # nodes boot, because the cluster DNS is not ready yet.
+  k8sClusterDomain: cluster.local
 deployment:
   resources:
     requests:
