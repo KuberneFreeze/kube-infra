@@ -1,4 +1,6 @@
 CLUSTER ?= aws-perso
+# Default of the terraform variable auto_stop_minutes.
+MINUTES ?= 60
 ANSIBLE := cd ansible && ansible-playbook -i inventories/$(CLUSTER)
 
 .DEFAULT_GOAL := help
@@ -34,8 +36,8 @@ infra-apply: ## Apply the reviewed plan (creates billable resources)
 infra-destroy: ## Destroy the AWS lab replica
 	terraform -chdir=terraform destroy
 
-lab-extend: ## Restart the auto-stop countdown of the running nodes
-	scripts/lab-extend.sh $(CLUSTER)
+lab-extend: ## Stop the nodes in MINUTES (default 60) instead, and after each boot
+	scripts/lab-extend.sh $(CLUSTER) $(MINUTES)
 
 provision: ## Provision the cluster with Ansible (idempotent)
 	cd ansible && ansible-galaxy collection install -r requirements.yml

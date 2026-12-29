@@ -1,11 +1,16 @@
 #!/usr/bin/env bash
-# Restarts the auto-stop countdown on every running node of the AWS lab replica
-# (terraform variable auto_stop_minutes).
-# Usage: scripts/lab-extend.sh <cluster>
+# Sets the auto-stop delay of every node of the AWS lab replica and restarts the
+# countdown. The delay is kept for the next boots.
+# Usage: scripts/lab-extend.sh <cluster> <minutes>
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
-inventory="$root/ansible/inventories/${1:?usage: $0 <cluster>}/hosts.yml"
+inventory="$root/ansible/inventories/${1:?usage: $0 <cluster> <minutes>}/hosts.yml"
+minutes=${2:?usage: $0 <cluster> <minutes>}
+if [[ ! $minutes =~ ^[1-9][0-9]*$ ]]; then
+  echo "not a number of minutes: $minutes" >&2
+  exit 2
+fi
 
 read -r region instances < <(python3 -c '
 import sys, yaml
@@ -17,11 +22,11 @@ read -ra ids <<<"$instances"
 
 command_id=$(aws ssm send-command --region "$region" --instance-ids "${ids[@]}" \
   --document-name AWS-RunShellScript --comment "Restart the lab auto-stop countdown" \
-  --parameters 'commands=["systemctl restart lab-auto-stop.timer","systemctl list-timers lab-auto-stop.timer --no-pager"]' \
+  --parameters "commands=[\"set -e\",\"sed -i s/^OnActiveSec=.*/OnActiveSec=${minutes}min/ /etc/systemd/system/lab-auto-stop.timer\",\"systemctl daemon-reload\",\"systemctl restart lab-auto-stop.timer\",\"grep -qx OnActiveSec=${minutes}min /etc/systemd/system/lab-auto-stop.timer\"]" \
   --query Command.CommandId --output text)
 
 # Fails if any node did not run it: that node would still stop on time.
 for id in "${ids[@]}"; do
   aws ssm wait command-executed --region "$region" --command-id "$command_id" --instance-id "$id"
-  echo "countdown restarted on $id"
+  echo "$id stops in ${minutes} minutes"
 done

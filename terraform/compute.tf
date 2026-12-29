@@ -53,7 +53,9 @@ resource "aws_instance" "node" {
 
   lifecycle {
     # A newer AMI must not recreate the nodes; upgrades go through Ansible.
-    ignore_changes = [ami]
+    # user_data only runs at the first boot: a change would restart the nodes
+    # for nothing (make lab-extend updates the countdown of existing nodes).
+    ignore_changes = [ami, user_data]
   }
 }
 

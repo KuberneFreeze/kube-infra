@@ -80,8 +80,8 @@ variable "app_repo_url" {
 
 variable "auto_stop_minutes" {
   type        = number
-  description = "Each node powers itself off this many minutes after every boot, to save credits. 0 disables it."
-  default     = 30
+  description = "Each node powers itself off this many minutes after every boot, to save credits. 0 disables it. Running nodes: make lab-extend."
+  default     = 60
 
   validation {
     condition     = var.auto_stop_minutes == 0 || (var.auto_stop_minutes >= 10 && floor(var.auto_stop_minutes) == var.auto_stop_minutes)

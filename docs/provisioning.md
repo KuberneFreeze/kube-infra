@@ -43,7 +43,7 @@ Terraform génère deux fichiers :
 
 Deux arrêts automatiques évitent de consommer des crédits pour rien :
 
-- **30 minutes après chaque démarrage**, chaque nœud s'éteint seul (timer systemd, variable `auto_stop_minutes`, `0` pour désactiver). Pour repartir pour 30 minutes : `make lab-extend`.
+- **1 heure après chaque démarrage**, chaque nœud s'éteint seul (timer systemd, variable `auto_stop_minutes`, `0` pour désactiver). Pour repartir pour 1 heure : `make lab-extend`. Autre durée : `make lab-extend MINUTES=90`.
 - À **20 h** (Europe/Paris), comme sur le lab de l'école.
 
 Pour rallumer : `aws ec2 start-instances --instance-ids ...`.
