@@ -96,6 +96,9 @@ resources:
 
 podSecurityContext:
   runAsNonRoot: true
+  # The image declares its user by name (dex), which runAsNonRoot cannot verify.
+  runAsUser: 1001
+  runAsGroup: 1001
   seccompProfile:
     type: RuntimeDefault
 securityContext:
