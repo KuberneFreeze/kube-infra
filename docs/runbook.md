@@ -11,6 +11,8 @@ kubectl get nodes                              # 3 Ready après 2 à 3 minutes
 kubectl -n argocd get applications             # Synced / Healthy
 ```
 
+L'app répond après environ 2 minutes. `dex` et `oauth2-proxy` redémarrent plusieurs fois (`CrashLoopBackOff`) tant que Keycloak n'est pas prêt : attendre quelques minutes, sans rien faire.
+
 ## Accès
 
 | Besoin | Comment |
@@ -30,6 +32,9 @@ kubectl -n argocd get applications             # Synced / Healthy
 | `kubectl` répond `Unauthorized` en OIDC | `kubectl oidc-login get-token ...` (voir le kubeconfig), puis `sudo journalctl -u k3s` sur `kube-1` | dex injoignable depuis `kube-1`, certificat dex non valide |
 | Pod `Pending` | `kubectl describe pod` | requests trop élevées, PVC non lié (EFS injoignable) |
 | Requête refusée par l'admission | message du refus | policy `kubefreeze.io/...` : corriger le manifest (ressources, labels, registre, tag) |
+| VM bloquée en `stopping`, ou `running` après l'heure d'arrêt | au démarrage suivant : `sudo journalctl -b -1 -u k8s-pods-stop` sur le nœud | processus bloqué sur l'EFS. Forcer : `aws ec2 stop-instances --instance-ids <id>` |
+| `kube-app-0` en erreur dès sa création, `Access denied for user 'localroot'` | `kubectl -n app get pod kube-app-0 -o yaml` (`initmysql` en `OOMKilled`) | initialisation de MySQL tuée par manque de mémoire : le volume est inutilisable |
+| `kube-app-0` reste en `Init:0/3`, `mount failed: exit status 32` | `kubectl -n app describe pod kube-app-0` | dossier du volume absent de l'EFS après la recréation du PVC : le recréer vide sous `/mnt/efs/k8s/app/` sur `kube-1` |
 | SealedSecret non déchiffré | `kubectl -n sealed-secrets logs deploy/sealed-secrets-controller` | clé non restaurée : relancer `make provision` |
 
 ## Rendu local d'un composant
