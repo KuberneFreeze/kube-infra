@@ -124,7 +124,11 @@ repoServer:
   extraContainers:
     - name: kustomize-envsubst
       image: quay.io/argoproj/argocd:v3.6.3
-      command: [/var/run/argocd/argocd-cmp-server]
+      # argocd-cmp-server never exits on SIGTERM and held every node shutdown for
+      # 60s. The shell exits instead, which ends the container.
+      command: [sh, -c]
+      args:
+        - trap "exit 0" TERM; /var/run/argocd/argocd-cmp-server & wait "$!"
       env:
         - name: HELM_CACHE_HOME
           value: /tmp/helm/cache
