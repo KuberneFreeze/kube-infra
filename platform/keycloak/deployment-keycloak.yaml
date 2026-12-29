@@ -25,6 +25,16 @@ spec:
         app.kubernetes.io/version: "26.8.2"
         app.kubernetes.io/component: identity-provider
     spec:
+      # kube-1 already runs the control plane and Prometheus: with Keycloak on
+      # top, it runs out of memory and the API server stops answering.
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: node-role.kubernetes.io/control-plane
+                    operator: DoesNotExist
       automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
