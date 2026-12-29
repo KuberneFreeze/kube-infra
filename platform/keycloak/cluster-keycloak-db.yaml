@@ -10,6 +10,9 @@ metadata:
     app.kubernetes.io/component: database
 spec:
   instances: 1
+  # At node shutdown, containers have 60s to stop (Ansible unit k8s-pods-stop).
+  # Waiting for Keycloak to disconnect (180s by default) would get Postgres killed.
+  smartShutdownTimeout: 10
   bootstrap:
     initdb:
       database: app
