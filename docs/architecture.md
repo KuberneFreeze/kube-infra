@@ -30,6 +30,8 @@ flowchart LR
 
 Les nœuds communiquent par leurs IP privées (stables). Flannel (VXLAN) relie les pods, et le contrôleur NetworkPolicy de k3s applique les règles réseau.
 
+`kube-1` est le nœud le plus chargé : k3s y occupe environ 1,5 Go sur 4, et Prometheus 650 Mo. Keycloak va donc de préférence sur un worker (`nodeAffinity`). Avec lui en plus, l'API a cessé de répondre par manque de mémoire.
+
 ## Exposition
 
 - Traefik est un Service `NodePort` sur les ports **80 et 443** (plage NodePort élargie à `80-32767`). Seul `kube-1` accepte ces ports dans le Security Group.
@@ -127,6 +129,16 @@ Ordre de déploiement (sync waves) :
 |---|---|---|
 | `efs-nfs` | EFS du groupe (csi-driver-nfs), un sous-dossier par PVC | bases de données (Keycloak, app), sauvegardes |
 | `local-path` (défaut k3s) | disque du nœud | Prometheus et Loki : leurs index ne supportent pas NFS |
+
+## Arrêt et démarrage des nœuds
+
+| Moment | Mécanisme | Où |
+|---|---|---|
+| Arrêt | `k8s-pods-stop` arrête les conteneurs avant le réseau, en 60 s au plus. Sans lui, une base qui écrit sur l'EFS bloque l'extinction. | rôle Ansible `common` |
+| Arrêt | Postgres n'attend que 10 s le départ de Keycloak (`smartShutdownTimeout`), pour se fermer proprement dans ce délai | `platform/keycloak` |
+| Arrêt | le sidecar `kustomize-envsubst` passe par un shell, car `argocd-cmp-server` ignore `SIGTERM` | `platform/argocd` |
+| Démarrage | `k8sClusterDomain` est fixé : l'opérateur MySQL ne dépend plus du DNS, pas encore prêt | `platform/mysql-operator` |
+| Démarrage | `kube-app-db-watchdog` remet MySQL en ligne si l'opérateur a démarré trop tard | dépôt `kube-app` |
 
 ## Observabilité
 

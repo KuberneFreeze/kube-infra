@@ -2,7 +2,7 @@
 
 Pour chaque besoin : le choix retenu, la raison, et l'alternative écartée.
 
-**Distribution : k3s.** Binaire unique, environ 500 Mo de RAM pour le control plane, configuration déclarative (`/etc/rancher/k3s/config.yaml`). Redémarre seul après l'extinction du soir. *Écarté : kubeadm, plus d'étapes à maintenir et plus de mémoire pour le même résultat sur 3 nœuds.*
+**Distribution : k3s.** Binaire unique, environ 1,5 Go de RAM mesuré sur `kube-1` avec toute la plateforme, configuration déclarative (`/etc/rancher/k3s/config.yaml`). Redémarre seul après l'extinction du soir. *Écarté : kubeadm, plus d'étapes à maintenir et plus de mémoire pour le même résultat sur 3 nœuds.*
 
 **Réseau : Flannel (VXLAN) + contrôleur NetworkPolicy de k3s.** Intégrés à k3s, sans coût mémoire notable, et les NetworkPolicy sont appliquées. *Écarté : Cilium, environ 0,8 Go de plus sur le cluster.*
 

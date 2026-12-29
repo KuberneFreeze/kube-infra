@@ -11,7 +11,7 @@ kubectl get nodes                              # 3 Ready après 2 à 3 minutes
 kubectl -n argocd get applications             # Synced / Healthy
 ```
 
-L'app répond après environ 2 minutes. `dex` et `oauth2-proxy` redémarrent plusieurs fois (`CrashLoopBackOff`) tant que Keycloak n'est pas prêt : attendre quelques minutes, sans rien faire.
+L'app répond après 2 à 4 minutes. `dex` et `oauth2-proxy` redémarrent plusieurs fois (`CrashLoopBackOff`) tant que Keycloak n'est pas prêt : attendre quelques minutes, sans rien faire.
 
 ## Accès
 
