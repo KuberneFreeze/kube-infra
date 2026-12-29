@@ -4,3 +4,4 @@ gitops_repo_url = "https://github.com/<owner>/kube-infra.git"
 app_registry    = "ghcr.io/<owner>/"
 app_repo_url    = "https://github.com/<owner>/kube-app.git"
 # instance_type = "t3.medium"
+# auto_stop_minutes = 30   # nodes stop 30 min after each boot, 0 disables

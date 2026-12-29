@@ -78,6 +78,17 @@ variable "app_repo_url" {
   }
 }
 
+variable "auto_stop_minutes" {
+  type        = number
+  description = "Each node powers itself off this many minutes after every boot, to save credits. 0 disables it."
+  default     = 30
+
+  validation {
+    condition     = var.auto_stop_minutes == 0 || (var.auto_stop_minutes >= 10 && floor(var.auto_stop_minutes) == var.auto_stop_minutes)
+    error_message = "Use 0 (disabled) or a whole number of minutes, at least 10."
+  }
+}
+
 variable "nightly_stop" {
   type = object({
     enabled  = bool

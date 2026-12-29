@@ -41,7 +41,14 @@ Terraform génère deux fichiers :
 - `ansible/inventories/aws-perso/hosts.yml` : IDs d'instance et IP ;
 - `clusters/aws-perso.yaml` : domaine sslip.io, DNS de l'EFS, dépôt Git.
 
-Un arrêt automatique éteint les instances à 20 h (Europe/Paris), comme sur le lab de l'école. Pour les rallumer : `aws ec2 start-instances --instance-ids ...`.
+Deux arrêts automatiques évitent de consommer des crédits pour rien :
+
+- **30 minutes après chaque démarrage**, chaque nœud s'éteint seul (timer systemd, variable `auto_stop_minutes`, `0` pour désactiver). Pour repartir pour 30 minutes : `make lab-extend`.
+- À **20 h** (Europe/Paris), comme sur le lab de l'école.
+
+Pour rallumer : `aws ec2 start-instances --instance-ids ...`.
+
+> Instances éteintes, les disques, l'IP fixe et l'EFS restent facturés. Seul `make infra-destroy` arrête tous les coûts.
 
 ### Lab de l'école
 

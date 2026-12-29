@@ -1,0 +1,29 @@
+#cloud-config
+# Cost guard: powers the node off ${minutes} minutes after every boot, so a
+# forgotten lab stops spending credits. Works without any AWS call.
+# More time: `make lab-extend` (restarts the countdown).
+write_files:
+  - path: /etc/systemd/system/lab-auto-stop.service
+    permissions: "0644"
+    content: |
+      [Unit]
+      Description=Stop this lab node to save credits
+
+      [Service]
+      Type=oneshot
+      ExecStart=/usr/bin/systemctl poweroff
+  - path: /etc/systemd/system/lab-auto-stop.timer
+    permissions: "0644"
+    content: |
+      [Unit]
+      Description=Countdown before the lab node stops
+
+      [Timer]
+      OnActiveSec=${minutes}min
+      AccuracySec=10s
+
+      [Install]
+      WantedBy=timers.target
+runcmd:
+  - [systemctl, daemon-reload]
+  - [systemctl, enable, --now, lab-auto-stop.timer]

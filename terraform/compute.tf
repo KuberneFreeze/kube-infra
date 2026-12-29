@@ -29,6 +29,12 @@ resource "aws_instance" "node" {
     each.value.public_entry ? [aws_security_group.ingress.id] : [],
   )
 
+  # "stop", never "terminate": the auto-stop below must keep the disks.
+  instance_initiated_shutdown_behavior = "stop"
+  user_data = var.auto_stop_minutes == 0 ? null : templatefile("${path.module}/templates/user-data.yaml.tftpl", {
+    minutes = var.auto_stop_minutes
+  })
+
   metadata_options {
     http_tokens   = "required"
     http_endpoint = "enabled"

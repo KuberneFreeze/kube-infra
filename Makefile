@@ -3,7 +3,7 @@ ANSIBLE := cd ansible && ansible-playbook -i inventories/$(CLUSTER)
 
 .DEFAULT_GOAL := help
 .PHONY: help secrets seal validate lint infra-plan infra-apply infra-destroy \
-        provision reset backup-tls tunnel kubeconfig
+        lab-extend provision reset backup-tls tunnel kubeconfig
 
 help: ## List the targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-14s %s\n", $$1, $$2}'
@@ -33,6 +33,9 @@ infra-apply: ## Apply the reviewed plan (creates billable resources)
 
 infra-destroy: ## Destroy the AWS lab replica
 	terraform -chdir=terraform destroy
+
+lab-extend: ## Restart the auto-stop countdown of the running nodes
+	scripts/lab-extend.sh $(CLUSTER)
 
 provision: ## Provision the cluster with Ansible (idempotent)
 	cd ansible && ansible-galaxy collection install -r requirements.yml
