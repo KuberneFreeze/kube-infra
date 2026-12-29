@@ -35,6 +35,7 @@ L'app répond après environ 2 minutes. `dex` et `oauth2-proxy` redémarrent plu
 | VM bloquée en `stopping`, ou `running` après l'heure d'arrêt | au démarrage suivant : `sudo journalctl -b -1 -u k8s-pods-stop` sur le nœud | processus bloqué sur l'EFS. Forcer : `aws ec2 stop-instances --instance-ids <id>` |
 | `kube-app-0` en erreur dès sa création, `Access denied for user 'localroot'` | `kubectl -n app get pod kube-app-0 -o yaml` (`initmysql` en `OOMKilled`) | initialisation de MySQL tuée par manque de mémoire : le volume est inutilisable |
 | `kube-app-0` reste en `Init:0/3`, `mount failed: exit status 32` | `kubectl -n app describe pod kube-app-0` | dossier du volume absent de l'EFS après la recréation du PVC : le recréer vide sous `/mnt/efs/k8s/app/` sur `kube-1` |
+| App en 503 après un allumage, InnoDBCluster `OFFLINE` | `kubectl -n app logs deploy/kube-app-db-watchdog` | l'opérateur a démarré après MySQL : le watchdog répare seul en 2 à 3 minutes |
 | SealedSecret non déchiffré | `kubectl -n sealed-secrets logs deploy/sealed-secrets-controller` | clé non restaurée : relancer `make provision` |
 
 ## Rendu local d'un composant
