@@ -2,6 +2,7 @@
 extends: default
 
 ignore: |
+  .kube/
   charts/
   .terraform/
   ansible/vars/*.vault.yml
