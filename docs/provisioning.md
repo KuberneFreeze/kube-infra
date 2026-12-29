@@ -46,6 +46,8 @@ Deux arrêts automatiques évitent de consommer des crédits pour rien :
 - **1 heure après chaque démarrage**, chaque nœud s'éteint seul (timer systemd, variable `auto_stop_minutes`, `0` pour désactiver). Pour repartir pour 1 heure : `make lab-extend`. Autre durée : `make lab-extend MINUTES=90`.
 - À **20 h** (Europe/Paris), comme sur le lab de l'école.
 
+À l'extinction, le service `k8s-pods-stop` (rôle `common`) attend l'arrêt des conteneurs, 60 s au plus, avant de laisser couper le réseau : un processus qui écrit encore sur l'EFS sans réseau bloquerait l'arrêt de la VM. Pour le réinstaller seul : `ansible-playbook site.yml --tags pods_stop`.
+
 Pour rallumer : `aws ec2 start-instances --instance-ids ...`.
 
 > Instances éteintes, les disques, l'IP fixe et l'EFS restent facturés. Seul `make infra-destroy` arrête tous les coûts.

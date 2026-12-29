@@ -1,0 +1,16 @@
+[Unit]
+Description=Stop the Kubernetes containers before the network
+# Stop order is the reverse: k3s first, then this unit, then EFS and the network.
+Wants=network-online.target
+After=systemd-networkd.service network.target network-online.target remote-fs.target
+Before=k3s.service k3s-agent.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/true
+ExecStop=/usr/local/sbin/k8s-pods-stop
+TimeoutStopSec=100
+
+[Install]
+WantedBy=multi-user.target

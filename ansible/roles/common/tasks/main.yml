@@ -35,3 +35,7 @@
     sysctl_file: /etc/sysctl.d/90-kubernetes.conf
     reload: true
   loop: "{{ common_sysctl | dict2items }}"
+
+- name: Stop containers before the network at shutdown
+  ansible.builtin.import_tasks: pods_stop.yml
+  tags: [pods_stop]

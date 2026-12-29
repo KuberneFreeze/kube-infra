@@ -22,7 +22,7 @@ validate: ## Render every platform component and validate the schemas
 lint: ## Run every linter
 	yamllint --strict .
 	cd ansible && ansible-lint
-	shellcheck scripts/*.sh platform/argocd/files/*.sh
+	shellcheck scripts/*.sh platform/argocd/files/*.sh ansible/roles/*/files/*.sh
 	terraform -chdir=terraform fmt -check -recursive
 	cd terraform && tflint
 
