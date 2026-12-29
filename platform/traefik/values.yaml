@@ -33,6 +33,13 @@ providers:
     allowCrossNamespace: false
   kubernetesIngress:
     enabled: true
+    # A NodePort Service has no external address to copy: see below.
+    publishedService:
+      enabled: false
+# Address written in the status of every Ingress. Without it, ArgoCD keeps them
+# Progressing and the next sync waves never start.
+additionalArguments:
+  - "--providers.kubernetesingress.ingressendpoint.hostname=${CLUSTER_DOMAIN}"
 
 service:
   spec:
