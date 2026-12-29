@@ -1,7 +1,8 @@
 ---
 # Pods may only pull from the private application registry, from the
 # PostgreSQL images of CloudNativePG and from the MySQL images of the MySQL
-# Operator (official database charts).
+# Operator (official database charts). The cert-manager solver pod answers the
+# Let's Encrypt challenges in the namespace of the Ingress.
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicy
 metadata:
@@ -40,7 +41,11 @@ metadata:
   labels:
     app.kubernetes.io/name: allowed-registries
 data:
-  prefixes: ${APP_REGISTRY},ghcr.io/cloudnative-pg/,container-registry.oracle.com/mysql/
+  prefixes: >-
+    ${APP_REGISTRY},
+    ghcr.io/cloudnative-pg/,
+    container-registry.oracle.com/mysql/,
+    quay.io/jetstack/cert-manager-acmesolver:
 ---
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicyBinding

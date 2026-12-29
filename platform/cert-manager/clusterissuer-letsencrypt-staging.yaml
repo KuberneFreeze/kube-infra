@@ -21,3 +21,5 @@ spec:
       - http01:
           ingress:
             ingressClassName: traefik
+            # Default is NodePort, refused by the restrict-nodeport policy.
+            serviceType: ClusterIP
