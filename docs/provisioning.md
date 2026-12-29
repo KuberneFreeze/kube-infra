@@ -24,7 +24,7 @@ make seal      # génère les platform/*/sealedsecret-*.yaml
 
 > **`.vault-pass` n'est pas dans Git.** Garde-le en lieu sûr : sans lui, tous les secrets sont perdus. Voir [secrets.md](secrets.md).
 
-Webhook Discord : `ansible-vault edit ansible/vars/secrets.vault.yml` (clé `discord_webhook_url`), puis `make seal SECRETS=alertmanager-discord`.
+Webhook Discord : `ansible-vault edit ansible/vars/secrets.vault.yml` (clé `discord_webhook_url`), puis `make seal SECRETS=alertmanager-discord`, commit et push. L'URL est un secret : ne la mettre nulle part ailleurs.
 
 ## 2. Machines
 

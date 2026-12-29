@@ -36,6 +36,7 @@ L'app répond après 2 à 4 minutes. `dex` et `oauth2-proxy` redémarrent plusie
 | `kube-app-0` en erreur dès sa création, `Access denied for user 'localroot'` | `kubectl -n app get pod kube-app-0 -o yaml` (`initmysql` en `OOMKilled`) | initialisation de MySQL tuée par manque de mémoire : le volume est inutilisable |
 | `kube-app-0` reste en `Init:0/3`, `mount failed: exit status 32` | `kubectl -n app describe pod kube-app-0` | dossier du volume absent de l'EFS après la recréation du PVC : le recréer vide sous `/mnt/efs/k8s/app/` sur `kube-1` |
 | App en 503 après un allumage, InnoDBCluster `OFFLINE` | `kubectl -n app logs deploy/kube-app-db-watchdog` | l'opérateur a démarré après MySQL : le watchdog répare seul en 2 à 3 minutes |
+| Aucun message sur Discord | métrique `alertmanager_notifications_failed_total{integration="discord"}` dans Grafana | webhook absent ou faux dans le vault : voir [provisioning.md](provisioning.md), section 1 |
 | SealedSecret non déchiffré | `kubectl -n sealed-secrets logs deploy/sealed-secrets-controller` | clé non restaurée : relancer `make provision` |
 
 ## Rendu local d'un composant
