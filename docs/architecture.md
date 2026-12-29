@@ -90,7 +90,7 @@ flowchart LR
   APP -->|deploy/overlays/prod| KA[(dépôt kube-app)]
 ```
 
-- **Ansible** installe k3s, restaure la clé Sealed Secrets, applique `namespaces`, `sealed-secrets`, `prometheus-operator-crds` et `argocd`, puis crée l'Application `root`. Ensuite, Ansible ne touche plus au cluster.
+- **Ansible** installe k3s, restaure la clé Sealed Secrets, applique `namespaces`, `prometheus-operator-crds`, `sealed-secrets` et `argocd`, puis crée l'Application `root`. Ensuite, Ansible ne touche plus au cluster.
 - **ArgoCD** déploie et réconcilie tout le reste, y compris lui-même.
 - **Plugin `kustomize-envsubst`** : remplace les `${CLUSTER_DOMAIN}`, `${EFS_SERVER}`... des sources par les valeurs de `clusters/<cluster>.yaml`, puis exécute `kustomize build --enable-helm`. Le même script sert en local (`scripts/render.sh`) : ce qui est validé est exactement ce qu'ArgoCD déploie.
 

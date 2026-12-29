@@ -25,3 +25,10 @@
     -f {{ gitops_bootstrap_workdir }}/{{ gitops_bootstrap_name }}.yaml
   when: gitops_bootstrap_diff.rc == 1
   changed_when: true
+
+- name: Wait for the new resource types to be served - {{ gitops_bootstrap_name }}
+  ansible.builtin.command: >-
+    {{ gitops_bootstrap_kubectl }} wait --for=condition=Established
+    customresourcedefinitions --all --timeout=60s
+  when: "'kind: CustomResourceDefinition' in gitops_bootstrap_manifest"
+  changed_when: false

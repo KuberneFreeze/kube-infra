@@ -8,8 +8,8 @@ gitops_bootstrap_render: "{{ gitops_bootstrap_repo_root }}/scripts/render.sh"
 # Everything else is deployed by ArgoCD from platform/apps.
 gitops_bootstrap_first_component: namespaces
 gitops_bootstrap_components:
-  - sealed-secrets # must decrypt the SealedSecrets of the next components
-  - prometheus-operator-crds # ServiceMonitor CRD used by the ArgoCD chart
+  - prometheus-operator-crds # ServiceMonitor CRD used by the next two components
+  - sealed-secrets # must decrypt the SealedSecrets of ArgoCD
   - argocd
 
 # Same field manager as ArgoCD: it adopts these objects without conflicts.
