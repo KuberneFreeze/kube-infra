@@ -16,7 +16,7 @@ resource "aws_vpc_security_group_ingress_rule" "nodes_internal" {
 
 resource "aws_vpc_security_group_egress_rule" "nodes_all" {
   security_group_id = aws_security_group.nodes.id
-  description       = "Internet access (packages, images, Let's Encrypt)"
+  description       = "Internet access (packages, images, ACME)"
   ip_protocol       = "-1"
   cidr_ipv4         = "0.0.0.0/0"
 }
