@@ -106,3 +106,12 @@ securityContext:
   readOnlyRootFilesystem: true
   capabilities:
     drop: ["ALL"]
+
+# The entrypoint writes the expanded configuration to /tmp (read-only rootfs).
+volumes:
+  - name: tmp
+    emptyDir:
+      sizeLimit: 16Mi
+volumeMounts:
+  - name: tmp
+    mountPath: /tmp
