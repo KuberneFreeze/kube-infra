@@ -15,7 +15,9 @@ spec:
       defaultRequest:
         cpu: 50m
         memory: 64Mi
+      # The init container that creates the MySQL data directory runs a full
+      # mysqld: killed at 256Mi, it leaves an unusable database behind.
       default:
-        memory: 256Mi
+        memory: 1Gi
       max:
         memory: 2Gi
