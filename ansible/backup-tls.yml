@@ -26,6 +26,8 @@
         content: "{{ backup_tls_export.stdout | ansible.builtin.vault(lookup('ansible.builtin.file', playbook_dir ~ '/../.vault-pass')) }}"
         dest: "{{ playbook_dir }}/files/{{ cluster_name }}-tls-backup.vault.yml"
         mode: "0600"
+        # copy decrypts vaulted content by default: the keys would land in plaintext.
+        decrypt: false
       delegate_to: localhost
       become: false
       no_log: true
