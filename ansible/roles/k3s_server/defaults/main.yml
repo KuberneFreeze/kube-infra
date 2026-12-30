@@ -20,7 +20,12 @@ k3s_server_node_port_range: "80-32767"
 
 # Memory taken by k3s and the system on this node. The scheduler cannot see it:
 # without this reservation, it fills the node and the API server runs out of memory.
-k3s_server_system_reserved_memory: 1500Mi
+# Measured: 2.1 GB at peak.
+k3s_server_system_reserved_memory: 2200Mi
+
+# k3s turns memory eviction off by default (it only watches the disks). Without
+# it, a full node freezes, SSH included, instead of evicting a pod.
+k3s_server_eviction_hard: "memory.available<200Mi,nodefs.available<5%,imagefs.available<5%"
 
 # OIDC for the Kubernetes API (structured authentication configuration).
 k3s_server_oidc_issuer_url: "https://dex.{{ cluster.CLUSTER_DOMAIN }}"

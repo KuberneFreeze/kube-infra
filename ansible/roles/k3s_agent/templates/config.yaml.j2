@@ -3,3 +3,6 @@ server: {{ k3s_agent_server_url }}
 token: {{ k3s_agent_token }}
 node-name: {{ inventory_hostname }}
 node-ip: {{ private_ip }}
+kubelet-arg:
+  - system-reserved=memory={{ k3s_agent_system_reserved_memory }}
+  - "eviction-hard={{ k3s_agent_eviction_hard }}"

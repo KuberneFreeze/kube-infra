@@ -44,3 +44,18 @@
       ansible.builtin.command: "{{ kubectl }} uncordon {{ inventory_hostname }}"
       delegate_to: "{{ server }}"
       changed_when: true
+
+    # Draining the next node while pods are still starting piles them up on
+    # the remaining one.
+    - name: Wait until every pod is started and Ready
+      ansible.builtin.command: >-
+        {{ kubectl }} get pods -A --field-selector=status.phase!=Succeeded,status.phase!=Failed
+        -o jsonpath='{range .items[*]}{.metadata.name}{"="}{.status.conditions[?(@.type=="Ready")].status}{"\n"}{end}'
+      delegate_to: "{{ server }}"
+      register: upgrade_pods
+      until: >-
+        upgrade_pods.rc == 0
+        and upgrade_pods.stdout_lines | reject('search', '=True$') | length == 0
+      retries: 60
+      delay: 10
+      changed_when: false

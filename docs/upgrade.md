@@ -31,6 +31,15 @@ Pendant le drain :
 - MySQL, Keycloak et sa base n'ont qu'une instance : l'app répond 503 et les logins s'arrêtent, le temps qu'ils redémarrent sur un autre nœud ;
 - Prometheus et Loki sont liés au disque de leur nœud : ils attendent son retour.
 
+### Si un nœud ne répond plus
+
+Vécu le 30/12/2026 (1.37.2 vers 1.37.4) : `kube-1` a manqué de mémoire pendant le drain de `kube-3` et s'est figé, API et SSH compris. App coupée 9 min 40, login 14 min 25, aucune donnée perdue. Depuis, la mémoire du système est réservée et l'éviction est active ([architecture.md](architecture.md), section Nœuds).
+
+1. `aws ec2 reboot-instances --instance-ids <id>` : compter 4 minutes si la machine est figée. Le playbook reprend seul au retour.
+2. `kubectl get nodes` : `kubectl uncordon <nœud>` sur tout nœud `SchedulingDisabled`.
+3. Pods bloqués en `CrashLoopBackOff` : supprimer d'abord le pod de l'opérateur `cnpg-system`, puis ceux de Keycloak, de dex et d'oauth2-proxy, dans cet ordre. Chacun dépend du précédent.
+4. `kube-app-0` affiché `2/2` mais pas `Ready` (`kubectl -n app wait pod/kube-app-0 --for=condition=Ready --timeout=5s` échoue) : le conteneur `sidecar` est bloqué. Le relancer sans arrêter MySQL : `kubectl -n app exec kube-app-0 -c sidecar -- bash -c 'kill -INT 1'`.
+
 ## Composants de la plateforme
 
 Tous les charts sont épinglés dans `platform/<composant>/kustomization.yaml`.

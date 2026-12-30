@@ -16,5 +16,6 @@ service-node-port-range: "{{ k3s_server_node_port_range }}"
 secrets-encryption: true
 kubelet-arg:
   - system-reserved=memory={{ k3s_server_system_reserved_memory }}
+  - "eviction-hard={{ k3s_server_eviction_hard }}"
 kube-apiserver-arg:
   - authentication-config={{ k3s_server_config_dir }}/authn-config.yaml

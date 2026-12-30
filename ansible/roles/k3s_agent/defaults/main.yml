@@ -4,3 +4,8 @@ k3s_agent_token: "{{ vault_k3s_token }}"
 k3s_agent_install_script_url: "https://raw.githubusercontent.com/k3s-io/k3s/{{ k3s_version }}/install.sh"
 # Workers join through the server's private IP, which is stable across restarts.
 k3s_agent_server_url: "https://{{ hostvars[groups['k3s_server'][0]]['private_ip'] }}:6443"
+
+# Memory kept for k3s and the system, and eviction before the node is full
+# (see the k3s_server role).
+k3s_agent_system_reserved_memory: 300Mi
+k3s_agent_eviction_hard: "memory.available<200Mi,nodefs.available<5%,imagefs.available<5%"

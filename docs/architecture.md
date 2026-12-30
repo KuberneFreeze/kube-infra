@@ -30,7 +30,7 @@ flowchart LR
 
 Les nœuds communiquent par leurs IP privées (stables). Flannel (VXLAN) relie les pods, et le contrôleur NetworkPolicy de k3s applique les règles réseau.
 
-`kube-1` est le nœud le plus chargé : k3s y occupe environ 1,5 Go sur 4, et Prometheus 650 Mo. Keycloak va donc de préférence sur un worker (`nodeAffinity`). Avec lui en plus, l'API a cessé de répondre par manque de mémoire. 1,5 Go y sont donc réservés au système (`k3s_server_system_reserved_memory`) : Kubernetes n'y place des pods que dans la mémoire restante.
+`kube-1` est le nœud le plus chargé : k3s y occupe environ 1,5 Go sur 4, et Prometheus 650 Mo. Keycloak va donc de préférence sur un worker (`nodeAffinity`). Avec lui en plus, l'API a cessé de répondre par manque de mémoire. 2,2 Go y sont donc réservés au système (300 Mo sur les workers) : Kubernetes ne place des pods que dans la mémoire restante. Sous 200 Mo libres, il arrête un pod plutôt que de laisser le nœud se figer.
 
 ## Exposition
 
