@@ -51,6 +51,25 @@ Les nœuds communiquent par leurs IP privées (stables). Flannel (VXLAN) relie l
 | `alertmanager.<domaine>` | Alertmanager | oauth2-proxy (groupe `k8s-admins`) |
 | `oauth.<domaine>` | oauth2-proxy (callback) | — |
 
+## Isolation réseau
+
+Par défaut, tout pod peut parler à tout autre. `platform/network-policies` ferme toutes les entrées, puis chaque fichier rouvre ce dont un namespace a besoin.
+
+| Destination | Qui peut s'y connecter |
+|---|---|
+| Traefik (80, 443) | tout le monde : c'est l'entrée du cluster |
+| Interfaces web (Keycloak, dex, oauth2-proxy, Headlamp, Grafana, Prometheus, Alertmanager) | Traefik |
+| Base de Keycloak | Keycloak, et l'opérateur CloudNativePG |
+| Loki | Alloy et Grafana |
+| Ports de métriques | Prometheus |
+| CoreDNS, metrics-server, webhooks d'admission | tout le monde : l'API les appelle depuis un nœud, sans IP stable |
+| Namespace `app` | règles du chart `kube-app` |
+| Composants d'ArgoCD | règles du chart ArgoCD |
+
+Limites : les sorties ne sont filtrées que dans `app`, et une NetworkPolicy ne s'applique pas aux pods du réseau hôte (node-exporter, csi-nfs).
+
+Conséquence pour le debug : `kubectl get --raw .../proxy/` vers Prometheus ou Loki est refusé si le pod n'est pas sur `kube-1`. Utiliser `kubectl port-forward`.
+
 ## Authentification
 
 ```mermaid
@@ -86,7 +105,7 @@ Utilisateurs de démo : `alice` (admins), `bob` (viewers), `carol` (app-devs). L
 flowchart LR
   A[Ansible] -->|1. installe| ARGO[ArgoCD]
   A -->|2. crée| ROOT[Application root]
-  ROOT -->|rend platform/apps| APPS[18 Applications]
+  ROOT -->|rend platform/apps| APPS[19 Applications]
   APPS -->|plugin kustomize-envsubst| C[platform/&lt;composant&gt;]
   APPS -->|app-onboarding| APP[Application kube-app]
   APP -->|deploy/overlays/prod| KA[(dépôt kube-app)]
@@ -103,7 +122,7 @@ Ordre de déploiement (sync waves) :
 | -10 | namespaces | tout le reste s'y installe |
 | -9 | sealed-secrets, prometheus-operator-crds | déchiffrer les secrets, CRD ServiceMonitor |
 | -8 | cert-manager, cnpg-operator, mysql-operator, storage | CRD et opérateurs |
-| -7 | traefik, policies, rbac | entrée HTTP, contrôle d'admission, droits |
+| -7 | traefik, policies, network-policies, rbac | entrée HTTP, contrôle d'admission, isolation réseau, droits |
 | -6 | keycloak | IdP |
 | -5 | dex | dépend de Keycloak |
 | -4 | oauth2-proxy | dépend de dex |

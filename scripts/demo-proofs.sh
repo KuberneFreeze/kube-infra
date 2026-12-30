@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Proves that HTTPS, OIDC, RBAC and the admission policies are enforced.
-# Changes nothing in the cluster: read requests and server-side dry-runs only.
+# Proves that HTTPS, OIDC, RBAC, the admission policies and the network policies
+# are enforced. Changes nothing in the cluster: read requests, server-side
+# dry-runs and connection attempts only.
 # Needs the tunnel (make tunnel) and the admin kubeconfig. Exit code 1 if any
 # proof fails.
 # Usage: scripts/demo-proofs.sh <cluster>
@@ -87,6 +88,22 @@ admission "Deployment without resources" "^require-resources: " "$(deployment "$
 admission "NodePort Service" "^restrict-nodeport: " \
   "{apiVersion: v1, kind: Service, metadata: {name: demo, labels: $labels}, spec: {type: NodePort, ports: [{port: 80}]}}"
 admission "valid Deployment (accepted)" "created \(server dry run\)$" "$(deployment "$labels" "$resources")"
+
+echo "Network: a pod reaches only what it needs"
+# reach <label> <expected> <namespace> <workload> <host> <port>
+reach() {
+  local answer
+  # shellcheck disable=SC2016  # $0 and $1 are expanded inside the pod.
+  answer=$(kubectl -n "$3" exec "$4" -- timeout 3 bash -c \
+    'getent hosts "$0" >/dev/null || { echo "no DNS"; exit; }
+     (exec 3<>"/dev/tcp/$0/$1") 2>/dev/null && echo open || echo closed' "$5" "$6" 2>/dev/null || true)
+  check "$1" "^$2$" "$answer"
+}
+reach "argocd to the Keycloak database" closed argocd deploy/argocd-repo-server keycloak-db-rw.auth.svc.cluster.local 5432
+reach "argocd to Loki" closed argocd deploy/argocd-repo-server loki.logging.svc.cluster.local 3100
+reach "argocd to Prometheus" closed argocd deploy/argocd-repo-server prometheus-operated.monitoring.svc.cluster.local 9090
+reach "argocd to the application database" closed argocd deploy/argocd-repo-server kube-app.app.svc.cluster.local 3306
+reach "Alloy to Loki (needed)" open logging deploy/alloy loki.logging.svc.cluster.local 3100
 
 echo
 if ((failures > 0)); then

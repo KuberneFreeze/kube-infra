@@ -1,0 +1,24 @@
+---
+# The ArgoCD chart ships the policies of its own components
+# (argocd-server, repo-server, redis, controller). Only the Let's Encrypt
+# HTTP-01 challenge, a temporary pod created by cert-manager, is missing.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: acme-solver
+  namespace: argocd
+spec:
+  podSelector:
+    matchLabels:
+      acme.cert-manager.io/http01-solver: "true"
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ingress
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: traefik
+      ports:
+        - { port: 8089, protocol: TCP }

@@ -32,6 +32,7 @@ L'app répond après 2 à 4 minutes. `dex` et `oauth2-proxy` redémarrent plusie
 | `kubectl` répond `Unauthorized` en OIDC | `kubectl oidc-login get-token ...` (voir le kubeconfig), puis `sudo journalctl -u k3s` sur `kube-1` | dex injoignable depuis `kube-1`, certificat dex non valide |
 | Pod `Pending` | `kubectl describe pod` | requests trop élevées, PVC non lié (EFS injoignable) |
 | Requête refusée par l'admission | message du refus | policy `kubefreeze.io/...` : corriger le manifest (ressources, labels, registre, tag) |
+| Connexion refusée entre deux pods, alors que les deux sont `Ready` | `kubectl get networkpolicy -n <namespace de destination>` | port non ouvert dans `platform/network-policies/` |
 | VM bloquée en `stopping`, ou `running` après l'heure d'arrêt | au démarrage suivant : `sudo journalctl -b -1 -u k8s-pods-stop` sur le nœud | processus bloqué sur l'EFS. Forcer : `aws ec2 stop-instances --instance-ids <id>` |
 | `kube-app-0` en erreur dès sa création, `Access denied for user 'localroot'` | `kubectl -n app get pod kube-app-0 -o yaml` (`initmysql` en `OOMKilled`) | initialisation de MySQL tuée par manque de mémoire : le volume est inutilisable |
 | `kube-app-0` reste en `Init:0/3`, `mount failed: exit status 32` | `kubectl -n app describe pod kube-app-0` | dossier du volume absent de l'EFS après la recréation du PVC : le recréer vide sous `/mnt/efs/k8s/app/` sur `kube-1` |
@@ -51,4 +52,5 @@ make validate                                            # tous les composants +
 1. Créer `platform/<nom>/kustomization.yaml` (chart épinglé, `valuesFile`, labels).
 2. Ajouter `platform/apps/application-<nom>.yaml` avec la bonne sync wave, puis le référencer dans `platform/apps/kustomization.yaml`.
 3. Si le composant a besoin d'un namespace, l'ajouter dans `platform/namespaces/`.
-4. Lancer `make validate`, `make lint` et `make scan`, puis commit et push. ArgoCD fait le reste.
+4. Ouvrir ses ports dans `platform/network-policies/` : tout est fermé par défaut. Un nouveau namespace s'ajoute aussi à `networkpolicy-default-deny.yaml`.
+5. Lancer `make validate`, `make lint` et `make scan`, puis commit et push. ArgoCD fait le reste.

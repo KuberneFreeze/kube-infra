@@ -1,0 +1,25 @@
+---
+# Network isolation between the platform components: everything is closed on
+# ingress, then each file opens what a namespace really needs.
+# Not covered: egress, and the pods on the host network (node-exporter,
+# csi-nfs), which NetworkPolicies do not apply to.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+labels:
+  - pairs:
+      app.kubernetes.io/name: network-policies
+      app.kubernetes.io/part-of: kube-platform
+      app.kubernetes.io/component: network
+    includeSelectors: false
+resources:
+  - networkpolicy-default-deny.yaml
+  - networkpolicy-argocd.yaml
+  - networkpolicy-auth.yaml
+  - networkpolicy-cert-manager.yaml
+  - networkpolicy-cnpg-system.yaml
+  - networkpolicy-headlamp.yaml
+  - networkpolicy-ingress.yaml
+  - networkpolicy-kube-system.yaml
+  - networkpolicy-logging.yaml
+  - networkpolicy-monitoring.yaml
+  - networkpolicy-sealed-secrets.yaml

@@ -19,6 +19,7 @@ resources:
   - application-storage.yaml
   - application-traefik.yaml
   - application-policies.yaml
+  - application-network-policies.yaml
   - application-rbac.yaml
   - application-keycloak.yaml
   - application-dex.yaml

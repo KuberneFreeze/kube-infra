@@ -77,7 +77,7 @@ make provision                                      # environ 3 min
 watch kubectl -n argocd get applications            # environ 8 min, Ctrl-C pour quitter
 ```
 
-Attendre **20 Applications `Synced` et `Healthy`**. Des états `Missing`, `Degraded` ou `OutOfSync` en cours de route sont normaux.
+Attendre **21 Applications `Synced` et `Healthy`**. Des états `Missing`, `Degraded` ou `OutOfSync` en cours de route sont normaux.
 
 ## 6. Remettre les données
 
