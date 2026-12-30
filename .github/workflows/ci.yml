@@ -1,0 +1,91 @@
+---
+# Checks every change before ArgoCD applies it: ArgoCD follows main.
+# Deploys nothing and needs no secret. Every job runs the same command as on a
+# workstation (see the Makefile).
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # The rendered manifests use clusters/example.yaml: no real cluster is known here.
+  CLUSTER: example
+  HELM_VERSION: v3.22.1
+  KUSTOMIZE_VERSION: v5.8.3
+  KUBECONFORM_VERSION: v0.8.0
+  TERRAFORM_VERSION: 1.14.8
+  TFLINT_VERSION: v0.66.0
+  PYTHON_TOOLS: ansible-core==2.20.1 ansible-lint==26.11.1 yamllint==1.38.0 shellcheck-py==0.11.0.1
+  GITLEAKS_IMAGE: ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the linters
+        run: |
+          python3 -m venv "$HOME/venv"
+          # shellcheck disable=SC2086 # one argument per tool
+          "$HOME/venv/bin/pip" install --quiet $PYTHON_TOOLS
+          mkdir -p "$HOME/bin" && cd "$HOME/bin"
+          curl -fsSLo terraform.zip "https://releases.hashicorp.com/terraform/${TERRAFORM_VERSION}/terraform_${TERRAFORM_VERSION}_linux_amd64.zip"
+          curl -fsSLo tflint.zip "https://github.com/terraform-linters/tflint/releases/download/${TFLINT_VERSION}/tflint_linux_amd64.zip"
+          unzip -qo terraform.zip terraform && unzip -qo tflint.zip tflint
+          printf '%s\n' "$HOME/bin" "$HOME/venv/bin" >> "$GITHUB_PATH"
+      - name: Install the Ansible collections
+        run: ansible-galaxy collection install -r ansible/requirements.yml
+      - name: Replace the vault with a placeholder
+        # ansible-lint loads the vars files: the real password stays out of GitHub.
+        run: |
+          echo placeholder > .vault-pass
+          printf -- '---\nplaceholder: true\n' > ansible/vars/secrets.vault.yml
+      - name: Run every linter
+        run: make lint
+      - name: Validate the Terraform code
+        run: |
+          terraform -chdir=terraform init -backend=false -input=false
+          terraform -chdir=terraform validate
+
+  manifests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install helm, kustomize and kubeconform
+        run: |
+          mkdir -p "$HOME/bin" && cd "$HOME/bin"
+          curl -fsSL "https://get.helm.sh/helm-${HELM_VERSION}-linux-amd64.tar.gz" | tar xz --strip-components=1 linux-amd64/helm
+          kustomize_url="https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize%2F${KUSTOMIZE_VERSION}"
+          curl -fsSL "${kustomize_url}/kustomize_${KUSTOMIZE_VERSION}_linux_amd64.tar.gz" | tar xz
+          curl -fsSL "https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}/kubeconform-linux-amd64.tar.gz" | tar xz kubeconform
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+      - name: Render every component and validate the schemas
+        run: make validate
+      - name: Scan the rendered charts and Terraform (fails on a new HIGH or CRITICAL)
+        run: make scan
+
+  secrets:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # The whole history: a secret removed later is still leaked.
+          fetch-depth: 0
+      - name: Look for plaintext secrets in the Git history
+        run: >-
+          docker run --rm -v "$PWD:/repo:ro" "$GITLEAKS_IMAGE"
+          git /repo --config /repo/.gitleaks.toml --redact --no-banner

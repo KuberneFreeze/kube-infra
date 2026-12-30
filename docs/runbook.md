@@ -51,4 +51,4 @@ make validate                                            # tous les composants +
 1. Créer `platform/<nom>/kustomization.yaml` (chart épinglé, `valuesFile`, labels).
 2. Ajouter `platform/apps/application-<nom>.yaml` avec la bonne sync wave, puis le référencer dans `platform/apps/kustomization.yaml`.
 3. Si le composant a besoin d'un namespace, l'ajouter dans `platform/namespaces/`.
-4. Lancer `make validate` et `make lint`, puis commit et push. ArgoCD fait le reste.
+4. Lancer `make validate`, `make lint` et `make scan`, puis commit et push. ArgoCD fait le reste.

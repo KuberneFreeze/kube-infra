@@ -28,6 +28,20 @@ make provision        # cluster complet : nœuds -> k3s -> ArgoCD -> plateforme
 
 Détail pas à pas : [docs/provisioning.md](docs/provisioning.md).
 
+## Contrôles
+
+GitHub Actions les lance à chaque pull request et à chaque push sur `main` ([ci.yml](.github/workflows/ci.yml)). Mêmes commandes en local :
+
+| Commande | Vérifie |
+|---|---|
+| `make lint` | YAML, Ansible, shell, Terraform |
+| `make validate` | rendu de chaque composant comme ArgoCD, schémas Kubernetes |
+| `make scan` | sécurité des charts et de Terraform (trivy, demande docker) |
+
+La CI cherche aussi des secrets en clair dans tout l'historique Git (gitleaks). Elle ne connaît aucun secret et ne déploie rien : c'est ArgoCD qui déploie.
+
+`make scan` échoue sur tout problème `HIGH` ou `CRITICAL` nouveau. Corriger, ou l'accepter dans [.trivyignore.yaml](.trivyignore.yaml) avec sa raison.
+
 ## Documentation
 
 - [Architecture](docs/architecture.md) : composants, flux réseau, authentification, ordre de déploiement.

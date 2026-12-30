@@ -1,0 +1,96 @@
+---
+# Accepted HIGH and CRITICAL findings of scripts/scan.sh, each with its reason.
+# An entry covers one rule in the listed components only: the same finding
+# anywhere else fails the CI. Paths: platform/<component>.yaml once rendered.
+misconfigurations:
+  # Operators and controllers: their job is to manage these resources.
+  - id: KSV-0041 # manage secrets
+    paths:
+      - platform/cert-manager.yaml
+      - platform/cnpg-operator.yaml
+      - platform/mysql-operator.yaml
+      - platform/sealed-secrets.yaml
+    statement: These operators create the Secrets they are installed for (certificates, database accounts, unsealed secrets).
+  - id: KSV-0041
+    paths:
+      - platform/logging.yaml
+      - platform/monitoring.yaml
+      - platform/storage.yaml
+      - platform/traefik.yaml
+    statement: Upstream chart roles. Only the Prometheus operator writes Secrets (generated configuration), the others read them.
+  - id: KSV-0056 # manage services, endpoints, ingresses
+    paths:
+      - platform/cert-manager.yaml
+      - platform/cnpg-operator.yaml
+      - platform/monitoring.yaml
+      - platform/mysql-operator.yaml
+    statement: These operators create the Services and Ingresses of the objects they manage (ACME solver, databases, Prometheus).
+  - id: KSV-0114 # manage webhook configurations
+    paths:
+      - platform/cert-manager.yaml
+      - platform/cnpg-operator.yaml
+    statement: They inject the CA certificate into webhook configurations.
+  - id: KSV-0050 # manage roles and role bindings
+    paths:
+      - platform/cnpg-operator.yaml
+      - platform/mysql-operator.yaml
+    statement: They create the ServiceAccount and the Role of each database they manage.
+  - id: KSV-0053 # exec into pods
+    paths: [platform/cnpg-operator.yaml]
+    statement: CloudNativePG runs commands in the PostgreSQL pods it manages.
+  - id: KSV-0046 # manage all resources
+    paths:
+      - platform/argocd.yaml
+      - platform/mysql-operator.yaml
+    statement: >-
+      ArgoCD deploys every kind of resource, limited by the AppProjects. The MySQL
+      operator role is the upstream one.
+  - id: KSV-0044 # wildcard verb on wildcard resource
+    paths: [platform/argocd.yaml]
+    statement: Same reason as KSV-0046, the ArgoCD application controller.
+  - id: KSV-0112 # manage all resources of a namespace
+    paths: [platform/dex.yaml]
+    statement: Upstream chart role, limited to the dex.coreos.com API group where dex stores its state.
+
+  # Components that need the host.
+  - id: KSV-0005 # SYS_ADMIN
+    paths: [platform/storage.yaml]
+    statement: The NFS CSI driver mounts file systems on the nodes.
+  - id: KSV-0017 # privileged
+    paths: [platform/storage.yaml]
+    statement: Same reason as KSV-0005.
+  - id: KSV-0009 # host network
+    paths:
+      - platform/monitoring.yaml
+      - platform/storage.yaml
+    statement: node-exporter reads the network metrics of the node, the CSI driver mounts NFS from the node network.
+  - id: KSV-0010 # host PID
+    paths: [platform/monitoring.yaml]
+    statement: node-exporter reads the process metrics of the node.
+  - id: KSV-0121 # host volumes
+    paths: [platform/monitoring.yaml]
+    statement: node-exporter reads /, /proc and /sys, mounted read-only.
+
+  # Container hardening.
+  - id: KSV-0014 # writable root file system
+    paths:
+      - platform/keycloak.yaml
+      - platform/logging.yaml
+      - platform/storage.yaml
+    statement: Keycloak rebuilds its application at start. Alloy and the CSI driver keep the upstream chart settings.
+  - id: KSV-0118 # default security context
+    paths:
+      - platform/logging.yaml
+      - platform/oauth2-proxy.yaml
+    statement: oauth2-proxy sets it on the container. Alloy keeps the upstream chart settings, still to be hardened.
+  - id: KSV-0109 # secret in a ConfigMap
+    paths: [platform/argocd.yaml]
+    statement: False positive. argocd-cm holds a reference to a Secret key, not the value.
+
+  # Terraform: replica of the school lab.
+  - id: AWS-0164 # public IP on the subnet
+    paths: [terraform/network.tf]
+    statement: Without a NAT gateway (billed), the nodes need a public IP to reach the Internet and SSM.
+  - id: AWS-0104 # unrestricted egress
+    paths: [terraform/security.tf]
+    statement: The nodes pull images and packages from the Internet.

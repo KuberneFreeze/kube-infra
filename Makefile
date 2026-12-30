@@ -4,7 +4,7 @@ MINUTES ?= 60
 ANSIBLE := cd ansible && ansible-playbook -i inventories/$(CLUSTER)
 
 .DEFAULT_GOAL := help
-.PHONY: help secrets seal validate lint infra-plan infra-apply infra-destroy \
+.PHONY: help secrets seal validate scan lint infra-plan infra-apply infra-destroy \
         lab-extend provision reset backup-tls tunnel kubeconfig demo-proofs
 
 help: ## List the targets
@@ -18,6 +18,9 @@ seal: ## Reseal secrets from the vault (SECRETS="name ..." to limit)
 
 validate: ## Render every platform component and validate the schemas
 	scripts/validate.sh $(if $(wildcard clusters/$(CLUSTER).yaml),$(CLUSTER),example)
+
+scan: ## Scan the rendered charts and Terraform for security issues (docker)
+	scripts/scan.sh $(if $(wildcard clusters/$(CLUSTER).yaml),$(CLUSTER),example)
 
 lint: ## Run every linter
 	yamllint --strict .
