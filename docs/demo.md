@@ -94,7 +94,7 @@ git tag -a v$NEW -m "v$NEW" && git push origin v$NEW
 | Tests, audit, scan, puis push dans le registre privé (environ 2 min) | GitHub Actions |
 | Le commit `chore(release): deploy` : une ligne change, le tag de l'image | GitHub |
 | `kube-app` passe `OutOfSync`, puis `Synced` | ArgoCD, bouton **Refresh** pour ne pas attendre |
-| Les versions basculent, `errors=0` | terminal A |
+| Les versions basculent, `errors=0` | terminal A, et dashboard **Kube App** dans Grafana |
 
 À dire : personne n'a lancé `kubectl apply`. Un ancien pod ne s'arrête que lorsqu'un nouveau est prêt (`maxUnavailable: 0`).
 
