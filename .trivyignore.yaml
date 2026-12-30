@@ -75,14 +75,11 @@ misconfigurations:
   - id: KSV-0014 # writable root file system
     paths:
       - platform/keycloak.yaml
-      - platform/logging.yaml
       - platform/storage.yaml
-    statement: Keycloak rebuilds its application at start. Alloy and the CSI driver keep the upstream chart settings.
+    statement: Keycloak rebuilds its application at start. The CSI driver keeps the upstream chart settings.
   - id: KSV-0118 # default security context
-    paths:
-      - platform/logging.yaml
-      - platform/oauth2-proxy.yaml
-    statement: oauth2-proxy sets it on the container. Alloy keeps the upstream chart settings, still to be hardened.
+    paths: [platform/oauth2-proxy.yaml]
+    statement: Set on the container instead of the pod.
   - id: KSV-0109 # secret in a ConfigMap
     paths: [platform/argocd.yaml]
     statement: False positive. argocd-cm holds a reference to a Secret key, not the value.

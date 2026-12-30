@@ -4,11 +4,35 @@
 controller:
   type: deployment
   replicas: 1
+  volumes:
+    extra:
+      # Alloy keeps its read positions in /tmp/alloy.
+      - name: tmp
+        emptyDir:
+          sizeLimit: 128Mi
 
 crds:
   create: false
 
+global:
+  podSecurityContext:
+    runAsNonRoot: true
+    seccompProfile:
+      type: RuntimeDefault
+
 alloy:
+  securityContext:
+    # User "alloy" of the image.
+    runAsUser: 473
+    runAsGroup: 473
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
+    capabilities:
+      drop: ["ALL"]
+  mounts:
+    extra:
+      - name: tmp
+        mountPath: /tmp
   resources:
     requests:
       cpu: 20m
