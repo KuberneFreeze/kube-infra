@@ -60,7 +60,9 @@ Par défaut, tout pod peut parler à tout autre. `platform/network-policies` fer
 | Traefik (80, 443) | tout le monde : c'est l'entrée du cluster |
 | Interfaces web (Keycloak, dex, oauth2-proxy, Headlamp, Grafana, Prometheus, Alertmanager) | Traefik |
 | Base de Keycloak | Keycloak, et l'opérateur CloudNativePG |
-| Loki | Alloy et Grafana |
+| Prometheus | Traefik (login oauth2-proxy) et son `kube-rbac-proxy` |
+| Loki | Alloy (écriture) et son `kube-rbac-proxy` (lecture) |
+| `kube-rbac-proxy` | Grafana |
 | Ports de métriques | Prometheus |
 | CoreDNS, metrics-server, webhooks d'admission | tout le monde : l'API les appelle depuis un nœud, sans IP stable |
 | Namespace `app` | règles du chart `kube-app` |
@@ -96,6 +98,21 @@ sequenceDiagram
 | `k8s-admins` | `cluster-admin` | admin | Admin | accès |
 | `k8s-viewers` | `view` | lecture | Viewer | refusé |
 | `app-devs` | `edit` sur le namespace `app` | sync de l'Application `kube-app` | Editor | refusé |
+
+### Métriques et logs : qui voit quoi
+
+Prometheus et Loki n'ont pas de login. Un `kube-rbac-proxy` se trouve devant chacun : Grafana lui transmet le token de la personne connectée, et il demande à Kubernetes si elle a le droit.
+
+| Donnée | Droit Kubernetes vérifié | Équivalent |
+|---|---|---|
+| Logs d'un namespace | `get pods/log` | `kubectl logs` |
+| Métriques d'un namespace | `get pods.metrics.k8s.io` | `kubectl top pods` |
+
+- `alice` et `bob` voient tous les namespaces (sources `Prometheus` et `Loki`).
+- `carol` ne voit que `app` (sources `Prometheus (app)` et `Loki (app)`). Les autres sources lui répondent `Forbidden`, donc aussi les panneaux qui les utilisent.
+- Loki range chaque namespace dans un tenant séparé. Pour Prometheus, `prom-label-proxy` limite chaque requête au namespace demandé.
+- Le token est émis pour Grafana seulement : il ne donne aucun accès à l'API Kubernetes.
+- La session Grafana dure 55 min, moins que le token (1 h) : il faut se reconnecter ensuite.
 
 Utilisateurs de démo : `alice` (admins), `bob` (viewers), `carol` (app-devs). Les mots de passe sont dans le vault.
 

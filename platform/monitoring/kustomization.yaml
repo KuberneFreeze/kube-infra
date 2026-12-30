@@ -16,7 +16,14 @@ helmCharts:
     apiVersions:
       - cert-manager.io/v1
       - monitoring.coreos.com/v1
+configMapGenerator:
+  - name: prometheus-rbac-proxy
+    namespace: monitoring
+    files:
+      - files/cluster.yaml
+      - files/tenant.yaml
 resources:
+  - prometheus-rbac-proxy.yaml
   - middleware-oauth2-proxy.yaml
   - prometheusrule-platform.yaml
   - sealedsecret-grafana-admin.yaml

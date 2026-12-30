@@ -26,6 +26,8 @@ Pour chaque besoin : le choix retenu, la raison, et l'alternative écartée.
 
 **Fédération : dex.** Imposé. Instance unique, seul émetteur de tokens. Le dex embarqué d'ArgoCD est désactivé.
 
+**Accès aux métriques et aux logs : kube-rbac-proxy.** Les droits viennent du RBAC Kubernetes, sans seconde liste à tenir à jour. Avec `prom-label-proxy` pour Prometheus et les tenants natifs pour Loki. *Écarté : les permissions par source de Grafana, réservées à la version Enterprise.*
+
 **UI sans OIDC : oauth2-proxy + forwardAuth Traefik.** Protège Prometheus et Alertmanager avec le même SSO, réservé au groupe `k8s-admins`.
 
 **Auth de l'API : AuthenticationConfiguration (authn structurée).** Plusieurs audiences (kubectl et Headlamp), préfixes `oidc:`, rechargée sans redémarrage. *Écarté : les flags `--oidc-*`, limités à une seule audience.*

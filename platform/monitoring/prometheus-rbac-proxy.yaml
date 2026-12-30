@@ -1,0 +1,186 @@
+---
+# Access control in front of Prometheus. Grafana forwards the token of the
+# logged-in user; kube-rbac-proxy asks Kubernetes whether this user may read pod
+# metrics (same right as "kubectl top pods"):
+#   8443  every namespace, needs the right on the whole cluster
+#   8444  one namespace, given by the "namespace" parameter
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: prometheus-rbac-proxy
+  namespace: monitoring
+  labels: &labels
+    app.kubernetes.io/name: prometheus-rbac-proxy
+    app.kubernetes.io/component: access-control
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: prometheus-rbac-proxy
+  template:
+    metadata:
+      labels: *labels
+    spec:
+      serviceAccountName: prometheus-rbac-proxy
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: cluster
+          image: quay.io/brancz/kube-rbac-proxy:v0.23.1
+          args:
+            - --secure-listen-address=0.0.0.0:8443
+            - --proxy-endpoints-port=8643
+            - --upstream=http://kps-kube-prometheus-stack-prometheus.monitoring.svc.cluster.local:9090/
+            - --config-file=/etc/kube-rbac-proxy/cluster.yaml
+            # Tokens issued by dex for Grafana only: useless on the Kubernetes API.
+            - --oidc-issuer=https://dex.${CLUSTER_DOMAIN}
+            - --oidc-clientID=grafana
+            - "--oidc-username-prefix=oidc:"
+            - "--oidc-groups-prefix=oidc:"
+          ports:
+            - { name: cluster, containerPort: 8443 }
+            - { name: cluster-hz, containerPort: 8643 }
+          startupProbe:
+            httpGet: { path: /healthz, port: 8643, scheme: HTTPS }
+            failureThreshold: 30
+            periodSeconds: 2
+          readinessProbe:
+            httpGet: { path: /healthz, port: 8643, scheme: HTTPS }
+          livenessProbe:
+            httpGet: { path: /healthz, port: 8643, scheme: HTTPS }
+            periodSeconds: 30
+          resources:
+            requests:
+              cpu: 5m
+              memory: 12Mi
+            limits:
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: config
+              mountPath: /etc/kube-rbac-proxy
+              readOnly: true
+        - name: tenant
+          image: quay.io/brancz/kube-rbac-proxy:v0.23.1
+          args:
+            - --secure-listen-address=0.0.0.0:8444
+            - --proxy-endpoints-port=8644
+            - --upstream=http://127.0.0.1:8080/
+            - --config-file=/etc/kube-rbac-proxy/tenant.yaml
+            # Tokens issued by dex for Grafana only: useless on the Kubernetes API.
+            - --oidc-issuer=https://dex.${CLUSTER_DOMAIN}
+            - --oidc-clientID=grafana
+            - "--oidc-username-prefix=oidc:"
+            - "--oidc-groups-prefix=oidc:"
+          ports:
+            - { name: tenant, containerPort: 8444 }
+            - { name: tenant-hz, containerPort: 8644 }
+          startupProbe:
+            httpGet: { path: /healthz, port: 8644, scheme: HTTPS }
+            failureThreshold: 30
+            periodSeconds: 2
+          readinessProbe:
+            httpGet: { path: /healthz, port: 8644, scheme: HTTPS }
+          livenessProbe:
+            httpGet: { path: /healthz, port: 8644, scheme: HTTPS }
+            periodSeconds: 30
+          resources:
+            requests:
+              cpu: 5m
+              memory: 12Mi
+            limits:
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: config
+              mountPath: /etc/kube-rbac-proxy
+              readOnly: true
+        # Rewrites every query so that it only reads the requested namespace.
+        - name: prom-label-proxy
+          image: quay.io/prometheuscommunity/prom-label-proxy:v0.16.2
+          args:
+            - --insecure-listen-address=127.0.0.1:8080
+            - --upstream=http://kps-kube-prometheus-stack-prometheus.monitoring.svc.cluster.local:9090/
+            - --label=namespace
+            - --query-param=namespace
+            - --enable-label-apis
+          resources:
+            requests:
+              cpu: 5m
+              memory: 12Mi
+            limits:
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+      volumes:
+        - name: config
+          configMap:
+            name: prometheus-rbac-proxy
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: prometheus-rbac-proxy
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/name: prometheus-rbac-proxy
+    app.kubernetes.io/component: access-control
+spec:
+  selector:
+    app.kubernetes.io/name: prometheus-rbac-proxy
+  ports:
+    - { name: cluster, port: 8443, targetPort: cluster }
+    - { name: tenant, port: 8444, targetPort: tenant }
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: prometheus-rbac-proxy
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/name: prometheus-rbac-proxy
+    app.kubernetes.io/component: access-control
+---
+# The proxy may only ask the API server "is this user allowed to...?".
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: prometheus-rbac-proxy
+  labels:
+    app.kubernetes.io/name: prometheus-rbac-proxy
+    app.kubernetes.io/component: access-control
+rules:
+  - apiGroups: [authorization.k8s.io]
+    resources: [subjectaccessreviews]
+    verbs: [create]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: prometheus-rbac-proxy
+  labels:
+    app.kubernetes.io/name: prometheus-rbac-proxy
+    app.kubernetes.io/component: access-control
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: prometheus-rbac-proxy
+subjects:
+  - kind: ServiceAccount
+    name: prometheus-rbac-proxy
+    namespace: monitoring

@@ -24,3 +24,10 @@ helmCharts:
     valuesFile: values-alloy.yaml
     apiVersions:
       - monitoring.coreos.com/v1
+configMapGenerator:
+  - name: loki-rbac-proxy
+    namespace: logging
+    files:
+      - files/loki.yaml
+resources:
+  - loki-rbac-proxy.yaml

@@ -3,7 +3,10 @@
 deploymentMode: SingleBinary
 
 loki:
-  auth_enabled: false
+  # One tenant per namespace, set by Alloy. Users go through loki-rbac-proxy.
+  auth_enabled: true
+  querier:
+    multi_tenant_queries_enabled: true
   commonConfig:
     replication_factor: 1
   storage:

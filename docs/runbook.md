@@ -30,6 +30,7 @@ L'app répond après 2 à 4 minutes. `dex` et `oauth2-proxy` redémarrent plusie
 | Certificat non émis | `kubectl get certificate,challenge -A`, puis `kubectl describe challenge -n <ns>` | port 80 fermé, nom sslip.io erroné, quota Let's Encrypt |
 | Login OIDC en erreur | `kubectl -n auth logs deploy/dex` | Keycloak pas encore prêt, secret client différent entre dex et l'outil |
 | `kubectl` répond `Unauthorized` en OIDC | `kubectl oidc-login get-token ...` (voir le kubeconfig), puis `sudo journalctl -u k3s` sur `kube-1` | dex injoignable depuis `kube-1`, certificat dex non valide |
+| `Forbidden` ou 401 dans un panneau Grafana | `kubectl -n monitoring logs deploy/prometheus-rbac-proxy -c cluster`, `kubectl -n logging logs deploy/loki-rbac-proxy` | la personne n'a pas le droit dans ce namespace, ou dex est injoignable. Se déconnecter puis se reconnecter |
 | Pod `Pending` | `kubectl describe pod` | requests trop élevées, PVC non lié (EFS injoignable) |
 | Requête refusée par l'admission | message du refus | policy `kubefreeze.io/...` : corriger le manifest (ressources, labels, registre, tag) |
 | Connexion refusée entre deux pods, alors que les deux sont `Ready` | `kubectl get networkpolicy -n <namespace de destination>` | port non ouvert dans `platform/network-policies/` |
@@ -52,5 +53,5 @@ make validate                                            # tous les composants +
 1. Créer `platform/<nom>/kustomization.yaml` (chart épinglé, `valuesFile`, labels).
 2. Ajouter `platform/apps/application-<nom>.yaml` avec la bonne sync wave, puis le référencer dans `platform/apps/kustomization.yaml`.
 3. Si le composant a besoin d'un namespace, l'ajouter dans `platform/namespaces/`.
-4. Ouvrir ses ports dans `platform/network-policies/` : tout est fermé par défaut. Un nouveau namespace s'ajoute aussi à `networkpolicy-default-deny.yaml`.
+4. Ouvrir ses ports dans `platform/network-policies/` : tout est fermé par défaut. Un nouveau namespace s'ajoute aussi à `networkpolicy-default-deny.yaml`, et à la liste de la source `Loki` dans `platform/monitoring/values.yaml` (sinon ses logs n'apparaissent pas dans Grafana).
 5. Lancer `make validate`, `make lint` et `make scan`, puis commit et push. ArgoCD fait le reste.

@@ -1,0 +1,7 @@
+---
+# No namespace: only a right on the whole cluster matches.
+authorization:
+  resourceAttributes:
+    apiGroup: metrics.k8s.io
+    apiVersion: v1beta1
+    resource: pods

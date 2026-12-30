@@ -63,6 +63,11 @@ can bob k8s-viewers yes get pods argocd
 can bob k8s-viewers no delete pods app
 can carol app-devs yes delete pods app
 can carol app-devs no get pods argocd
+# Same rights in Grafana: kube-rbac-proxy asks these questions for every query.
+can carol app-devs yes get pods/log app
+can carol app-devs no get pods/log argocd
+can carol app-devs yes get pods.metrics.k8s.io app
+can carol app-devs no get pods.metrics.k8s.io argocd
 
 echo "Admission: ValidatingAdmissionPolicy refuses bad manifests"
 labels='{app.kubernetes.io/name: demo, app.kubernetes.io/instance: demo, app.kubernetes.io/part-of: demo}'

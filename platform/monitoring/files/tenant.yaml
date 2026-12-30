@@ -1,0 +1,11 @@
+---
+# {{ .Value }} is the "namespace" parameter of the request.
+authorization:
+  rewrites:
+    byQueryParameter:
+      name: namespace
+  resourceAttributes:
+    apiGroup: metrics.k8s.io
+    apiVersion: v1beta1
+    resource: pods
+    namespace: "{{ .Value }}"

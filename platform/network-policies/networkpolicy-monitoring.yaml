@@ -1,16 +1,76 @@
 ---
-# Prometheus, Alertmanager and Grafana talk to each other.
+# Prometheus reads the metrics of the namespace and sends its alerts.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: same-namespace
+  name: from-prometheus
   namespace: monitoring
 spec:
   podSelector: {}
   policyTypes: [Ingress]
   ingress:
     - from:
-        - podSelector: {}
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: prometheus
+---
+# Grafana reads the metrics through this proxy, which checks the user's rights.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: prometheus-rbac-proxy
+  namespace: monitoring
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: prometheus-rbac-proxy
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: grafana
+      ports:
+        - { port: 8443, protocol: TCP }
+        - { port: 8444, protocol: TCP }
+---
+# Prometheus has no login of its own: Grafana cannot reach it directly.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: prometheus-from-proxy
+  namespace: monitoring
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: prometheus
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: prometheus-rbac-proxy
+      ports:
+        - { port: 9090, protocol: TCP }
+---
+# Alerts shown in Grafana.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: alertmanager-from-grafana
+  namespace: monitoring
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: alertmanager
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: grafana
+      ports:
+        - { port: 9093, protocol: TCP }
 ---
 # Web interface, through Traefik.
 apiVersion: networking.k8s.io/v1

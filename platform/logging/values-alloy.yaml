@@ -72,18 +72,28 @@ alloy:
 
       loki.source.kubernetes "pods" {
         targets    = discovery.relabel.pods.output
-        forward_to = [loki.write.default.receiver]
+        forward_to = [loki.process.tenant.receiver]
       }
 
       loki.source.kubernetes_events "events" {
         job_name   = "kubernetes-events"
         log_format = "json"
+        forward_to = [loki.process.tenant.receiver]
+      }
+
+      // One Loki tenant per namespace: this is what loki-rbac-proxy checks.
+      loki.process "tenant" {
+        stage.tenant {
+          label = "namespace"
+        }
         forward_to = [loki.write.default.receiver]
       }
 
       loki.write "default" {
         endpoint {
           url = "http://loki.logging.svc.cluster.local:3100/loki/api/v1/push"
+          // Cluster-wide events, which have no namespace.
+          tenant_id = "default"
         }
       }
 

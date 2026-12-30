@@ -1,0 +1,12 @@
+---
+# {{ .Value }} is the X-Scope-OrgID header. "a|b" (several tenants) matches no
+# namespace: only a right on the whole cluster is enough.
+authorization:
+  rewrites:
+    byHttpHeader:
+      name: X-Scope-OrgID
+  resourceAttributes:
+    apiVersion: v1
+    resource: pods
+    subresource: log
+    namespace: "{{ .Value }}"

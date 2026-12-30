@@ -1,0 +1,124 @@
+---
+# Access control in front of Loki. One Loki tenant per namespace: the tenant
+# header (X-Scope-OrgID) is the namespace, and kube-rbac-proxy asks Kubernetes
+# whether the logged-in user may read its logs (same right as "kubectl logs").
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: loki-rbac-proxy
+  namespace: logging
+  labels: &labels
+    app.kubernetes.io/name: loki-rbac-proxy
+    app.kubernetes.io/component: access-control
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: loki-rbac-proxy
+  template:
+    metadata:
+      labels: *labels
+    spec:
+      serviceAccountName: loki-rbac-proxy
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: loki
+          image: quay.io/brancz/kube-rbac-proxy:v0.23.1
+          args:
+            - --secure-listen-address=0.0.0.0:8443
+            - --proxy-endpoints-port=8643
+            - --upstream=http://loki.logging.svc.cluster.local:3100/
+            - --config-file=/etc/kube-rbac-proxy/loki.yaml
+            # Tokens issued by dex for Grafana only: useless on the Kubernetes API.
+            - --oidc-issuer=https://dex.${CLUSTER_DOMAIN}
+            - --oidc-clientID=grafana
+            - "--oidc-username-prefix=oidc:"
+            - "--oidc-groups-prefix=oidc:"
+          ports:
+            - { name: loki, containerPort: 8443 }
+            - { name: loki-hz, containerPort: 8643 }
+          startupProbe:
+            httpGet: { path: /healthz, port: 8643, scheme: HTTPS }
+            failureThreshold: 30
+            periodSeconds: 2
+          readinessProbe:
+            httpGet: { path: /healthz, port: 8643, scheme: HTTPS }
+          livenessProbe:
+            httpGet: { path: /healthz, port: 8643, scheme: HTTPS }
+            periodSeconds: 30
+          resources:
+            requests:
+              cpu: 5m
+              memory: 12Mi
+            limits:
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: config
+              mountPath: /etc/kube-rbac-proxy
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: loki-rbac-proxy
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: loki-rbac-proxy
+  namespace: logging
+  labels:
+    app.kubernetes.io/name: loki-rbac-proxy
+    app.kubernetes.io/component: access-control
+spec:
+  selector:
+    app.kubernetes.io/name: loki-rbac-proxy
+  ports:
+    - { name: loki, port: 8443, targetPort: loki }
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: loki-rbac-proxy
+  namespace: logging
+  labels:
+    app.kubernetes.io/name: loki-rbac-proxy
+    app.kubernetes.io/component: access-control
+---
+# The proxy may only ask the API server "is this user allowed to...?".
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: loki-rbac-proxy
+  labels:
+    app.kubernetes.io/name: loki-rbac-proxy
+    app.kubernetes.io/component: access-control
+rules:
+  - apiGroups: [authorization.k8s.io]
+    resources: [subjectaccessreviews]
+    verbs: [create]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: loki-rbac-proxy
+  labels:
+    app.kubernetes.io/name: loki-rbac-proxy
+    app.kubernetes.io/component: access-control
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: loki-rbac-proxy
+subjects:
+  - kind: ServiceAccount
+    name: loki-rbac-proxy
+    namespace: logging
