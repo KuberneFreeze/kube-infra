@@ -18,6 +18,10 @@ k3s_server_disable:
 # An admission policy restricts NodePort services to the ingress namespace.
 k3s_server_node_port_range: "80-32767"
 
+# Memory taken by k3s and the system on this node. The scheduler cannot see it:
+# without this reservation, it fills the node and the API server runs out of memory.
+k3s_server_system_reserved_memory: 1500Mi
+
 # OIDC for the Kubernetes API (structured authentication configuration).
 k3s_server_oidc_issuer_url: "https://dex.{{ cluster.CLUSTER_DOMAIN }}"
 k3s_server_oidc_audiences:
