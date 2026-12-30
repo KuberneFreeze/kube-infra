@@ -8,6 +8,8 @@ Règles :
 - le serveur passe **en premier** : un agent ne doit jamais être plus récent que le serveur ;
 - lire les notes de version de k3s et la liste des API supprimées.
 
+Avant de commencer : une sauvegarde MySQL ([rebuild.md](rebuild.md), étape 2) et au moins 1 h avant l'arrêt automatique des VM. Un nœud éteint en plein `drain` reste fermé aux nouveaux pods : `kubectl uncordon <nœud>`.
+
 ```bash
 # 1. Vérifier qu'aucun manifest n'utilise d'API supprimée dans la version cible
 make validate
@@ -23,7 +25,11 @@ kubectl get nodes        # même VERSION partout
 kubectl -n argocd get applications
 ```
 
-Pendant le drain, l'application reste disponible : 2 replicas sur des nœuds différents et un PodDisruptionBudget `minAvailable: 1`.
+Pendant le drain :
+
+- les pods web de l'app restent disponibles : 2 replicas sur des nœuds différents et un PodDisruptionBudget `minAvailable: 1` ;
+- MySQL, Keycloak et sa base n'ont qu'une instance : l'app répond 503 et les logins s'arrêtent, le temps qu'ils redémarrent sur un autre nœud ;
+- Prometheus et Loki sont liés au disque de leur nœud : ils attendent son retour.
 
 ## Composants de la plateforme
 
