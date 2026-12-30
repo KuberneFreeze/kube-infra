@@ -128,9 +128,8 @@ Un cluster reconstruit les réutilise au lieu d'en redemander à Let's Encrypt, 
 
 ## Repartir de zéro
 
-```bash
-make reset        # désinstalle k3s (demande confirmation). Les données EFS restent.
-make provision
-```
+Suivre [rebuild.md](rebuild.md) : sauvegarde, suppression, recréation et restauration, commande par commande.
+
+Ne pas enchaîner `make reset` et `make provision` seuls : les anciennes bases restent sur l'EFS, dans les dossiers que le nouveau cluster réutilise.
 
 Pour supprimer aussi les machines : `make infra-destroy`.
