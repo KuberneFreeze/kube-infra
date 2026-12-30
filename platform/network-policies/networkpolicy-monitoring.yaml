@@ -53,6 +53,28 @@ spec:
       ports:
         - { port: 9090, protocol: TCP }
 ---
+# Argo Rollouts reads the error rate of a new version to continue or cancel it.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: prometheus-from-argo-rollouts
+  namespace: monitoring
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: prometheus
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: argo-rollouts
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: argo-rollouts
+      ports:
+        - { port: 9090, protocol: TCP }
+---
 # Alerts shown in Grafana.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy

@@ -25,6 +25,9 @@ misconfigurations:
       - platform/monitoring.yaml
       - platform/mysql-operator.yaml
     statement: These operators create the Services and Ingresses of the objects they manage (ACME solver, databases, Prometheus).
+  - id: KSV-0056
+    paths: [platform/argo-rollouts.yaml]
+    statement: Argo Rollouts points the stable and canary Services to a version. Write access limited to the "app" namespace.
   - id: KSV-0114 # manage webhook configurations
     paths:
       - platform/cert-manager.yaml

@@ -13,6 +13,7 @@ labels:
     includeSelectors: false
 resources:
   - networkpolicy-default-deny.yaml
+  - networkpolicy-argo-rollouts.yaml
   - networkpolicy-argocd.yaml
   - networkpolicy-auth.yaml
   - networkpolicy-cert-manager.yaml

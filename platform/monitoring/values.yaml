@@ -213,7 +213,8 @@ grafana:
         tlsSkipVerify: true
         httpHeaderName1: X-Scope-OrgID
       secureJsonData:
-        httpHeaderValue1: app|argocd|auth|cert-manager|cnpg-system|default|headlamp|ingress|kube-system|logging|monitoring|mysql-operator|sealed-secrets
+        httpHeaderValue1: "app|argo-rollouts|argocd|auth|cert-manager|cnpg-system|default|headlamp|\
+          ingress|kube-system|logging|monitoring|mysql-operator|sealed-secrets"
     - name: Loki (app)
       type: loki
       uid: loki-app

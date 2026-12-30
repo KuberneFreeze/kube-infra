@@ -1,0 +1,15 @@
+---
+# Read only for the "view" and "edit" users. An AnalysisRun can query Prometheus
+# without any check of the user's rights: only Git and the admins create them.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: argo-rollouts-view
+  labels:
+    app.kubernetes.io/name: argo-rollouts
+    app.kubernetes.io/component: rbac
+    rbac.authorization.k8s.io/aggregate-to-view: "true"
+rules:
+  - apiGroups: [argoproj.io]
+    resources: [rollouts, experiments, analysisruns, analysistemplates, clusteranalysistemplates]
+    verbs: [get, list, watch]

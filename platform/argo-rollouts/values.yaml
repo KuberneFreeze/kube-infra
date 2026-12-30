@@ -1,0 +1,29 @@
+---
+controller:
+  replicas: 1
+  # Replaced by rbac-controller.yaml: the role of the chart reads every Secret
+  # of the cluster.
+  createClusterRole: false
+  logging:
+    format: json
+  resources:
+    requests:
+      cpu: 20m
+      memory: 48Mi
+    limits:
+      memory: 192Mi
+  readinessProbe:
+    httpGet:
+      path: /healthz
+      port: healthz
+    periodSeconds: 10
+  metrics:
+    enabled: true
+    serviceMonitor:
+      enabled: true
+# Replaced by clusterrole-view.yaml (read only).
+createClusterAggregateRoles: false
+providerRBAC:
+  enabled: false
+dashboard:
+  enabled: false

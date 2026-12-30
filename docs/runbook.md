@@ -31,6 +31,7 @@ L'app répond après 2 à 4 minutes. `dex` et `oauth2-proxy` redémarrent plusie
 | Login OIDC en erreur | `kubectl -n auth logs deploy/dex` | Keycloak pas encore prêt, secret client différent entre dex et l'outil |
 | `kubectl` répond `Unauthorized` en OIDC | `kubectl oidc-login get-token ...` (voir le kubeconfig), puis `sudo journalctl -u k3s` sur `kube-1` | dex injoignable depuis `kube-1`, certificat dex non valide |
 | `Forbidden` ou 401 dans un panneau Grafana | `kubectl -n monitoring logs deploy/prometheus-rbac-proxy -c cluster`, `kubectl -n logging logs deploy/loki-rbac-proxy` | la personne n'a pas le droit dans ce namespace, ou dex est injoignable. Se déconnecter puis se reconnecter |
+| Release de l'app `Degraded`, l'ancienne version sert toujours | `kubectl -n app describe rollout kube-app-web`, `kubectl -n app get analysisrun` | canary annulé : trop d'erreurs 5xx, pods jamais prêts, ou Prometheus injoignable. Remettre l'ancienne version dans Git, puis corriger |
 | Pod `Pending` | `kubectl describe pod` | requests trop élevées, PVC non lié (EFS injoignable) |
 | Requête refusée par l'admission | message du refus | policy `kubefreeze.io/...` : corriger le manifest (ressources, labels, registre, tag) |
 | Connexion refusée entre deux pods, alors que les deux sont `Ready` | `kubectl get networkpolicy -n <namespace de destination>` | port non ouvert dans `platform/network-policies/` |

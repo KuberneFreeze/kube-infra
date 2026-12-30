@@ -38,6 +38,8 @@ Pour chaque besoin : le choix retenu, la raison, et l'alternative écartée.
 
 **Base de l'application : MySQL Operator (Oracle).** L'app d'origine utilise MySQL. Charts officiels `mysql-operator` (plateforme) et `mysql-innodbcluster` (dépendance du chart de l'app), 1 instance + 1 router, données sur l'EFS. *Écarté : passer l'app en PostgreSQL pour réutiliser CNPG (écart avec l'app fournie) ; Bitnami.*
 
+**Déploiement progressif : Argo Rollouts.** Une version qui démarre bien mais qui renvoie des erreurs est retirée toute seule, ce qu'un Deployment ne sait pas faire. Le découpage du trafic passe par un `TraefikService` pondéré : l'app utilise donc un `IngressRoute` au lieu d'un Ingress. Droits réduits par rapport au chart, qui laisse le contrôleur lire tous les Secrets du cluster. Pas d'interface web : elle n'a pas de login. *Écarté : Flagger, qui crée lui-même des objets absents de Git.*
+
 **Admission : ValidatingAdmissionPolicy.** Imposé. Natif, en CEL, sans webhook à opérer.
 
 **Accès aux VM : SSH tunnelé par SSM.** Aucun port SSH ouvert. *Écarté : le plugin de connexion `aws_ssm` d'Ansible, qui demande un bucket S3.*

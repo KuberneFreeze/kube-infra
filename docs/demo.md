@@ -63,7 +63,7 @@ watch kubectl -n argocd get applications
 5. Les deux dépôts : `kube-infra` pour la plateforme, `kube-app` pour l'application.
 6. Les choix d'outils : [choices.md](choices.md).
 
-Continuer quand les **21 Applications** sont `Synced` et `Healthy`.
+Continuer quand les **22 Applications** sont `Synced` et `Healthy`.
 
 ## 2. Données restaurées (1 min)
 
@@ -73,12 +73,12 @@ Continuer quand les **21 Applications** sont `Synced` et `Healthy`.
 curl -s https://app.$DOMAIN/api/counter/count; echo
 ```
 
-## 3. Nouvelle version par GitOps (5 min)
+## 3. Nouvelle version par GitOps (7 min)
 
-Terminal A, la charge HTTP (15 minutes, elle couvre aussi l'étape 4) :
+Terminal A, la charge HTTP (18 minutes, elle couvre aussi l'étape 4) :
 
 ```bash
-../kube-app/scripts/load.sh https://app.$DOMAIN/api/counter/count 900 4
+../kube-app/scripts/load.sh https://app.$DOMAIN/api/counter/count 1080 4
 ```
 
 Terminal C :
@@ -94,9 +94,9 @@ git tag -a v$NEW -m "v$NEW" && git push origin v$NEW
 | Tests, audit, scan, puis push dans le registre privé (environ 2 min) | GitHub Actions |
 | Le commit `chore(release): deploy` : une ligne change, le tag de l'image | GitHub |
 | `kube-app` passe `OutOfSync`, puis `Synced` | ArgoCD, bouton **Refresh** pour ne pas attendre |
-| Les versions basculent, `errors=0` | terminal A, et dashboard **Kube App** dans Grafana |
+| La nouvelle version reçoit 10 % du trafic (2 min), 50 % (1 min), puis 100 %. `errors=0` | terminal A, et dashboard **Kube App** dans Grafana |
 
-À dire : personne n'a lancé `kubectl apply`. Un ancien pod ne s'arrête que lorsqu'un nouveau est prêt (`maxUnavailable: 0`).
+À dire : personne n'a lancé `kubectl apply`. Les deux anciens pods restent en service jusqu'à la fin, et le taux d'erreur de la nouvelle version est mesuré en continu. `Suspended` dans ArgoCD : c'est une pause du canary.
 
 ## 4. Version défaillante (8 min)
 
@@ -123,6 +123,23 @@ git commit -am "chore(release): roll back to $NEW" && git push
 ```
 
 Dans ArgoCD, **Refresh** : `kube-app` redevient `Healthy`. À la fin, `load.sh` affiche `OK: no error during the run`.
+
+### Option : version buguée, annulée par le canary (5 min)
+
+La version `-faulty` ne démarre jamais, donc Kubernetes suffit. La version `-buggy` démarre bien, mais une requête sur deux échoue : seul le canary la voit. Une fois l'étape 4 finie, relancer une charge de 300 s dans le terminal A, puis dans le terminal C :
+
+```bash
+BUG=0.2.7-buggy        # numéro libre, suffixe obligatoire
+git tag -a v$BUG -m "buggy demo" && git push origin v$BUG
+kubectl -n app get analysisrun -w
+```
+
+| Montrer | Où |
+|---|---|
+| 10 % du trafic va vers la version buguée, environ 5 % des requêtes échouent | terminal A, dashboard **Kube App** |
+| Deux mauvaises mesures : la release est annulée, les erreurs s'arrêtent | terminal C, ArgoCD (`Degraded`) |
+
+À dire : ces erreurs sont voulues, et `load.sh` finit par `FAIL`. Sans canary, la moitié de toutes les requêtes échouerait jusqu'à ce que quelqu'un réagisse. Retour arrière par Git, comme à l'étape 4.
 
 ## 5. Sécurité (5 min)
 

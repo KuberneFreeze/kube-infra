@@ -25,12 +25,20 @@ spec:
   destination:
     server: https://kubernetes.default.svc
     namespace: app
+  # Argo Rollouts changes these weights during a canary release: without this,
+  # selfHeal would put back the ones of Git and stop it.
+  ignoreDifferences:
+    - group: traefik.io
+      kind: TraefikService
+      jsonPointers:
+        - /spec/weighted/services
   syncPolicy:
     automated:
       prune: true
       selfHeal: true
     syncOptions:
       - CreateNamespace=false
+      - RespectIgnoreDifferences=true
     retry:
       limit: 10
       backoff:

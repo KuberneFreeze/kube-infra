@@ -68,6 +68,10 @@ can carol app-devs yes get pods/log app
 can carol app-devs no get pods/log argocd
 can carol app-devs yes get pods.metrics.k8s.io app
 can carol app-devs no get pods.metrics.k8s.io argocd
+# An AnalysisRun reads Prometheus without these checks: read only for developers.
+can carol app-devs yes get rollouts.argoproj.io app
+can carol app-devs no create analysisruns.argoproj.io app
+can carol app-devs no patch rollouts.argoproj.io app
 
 echo "Admission: ValidatingAdmissionPolicy refuses bad manifests"
 labels='{app.kubernetes.io/name: demo, app.kubernetes.io/instance: demo, app.kubernetes.io/part-of: demo}'
@@ -90,6 +94,8 @@ admission "image from Docker Hub" "^allowed-registries: " "$(pod docker.io/libra
 admission "image tagged latest" "^disallow-latest-tag: " "$(pod "${registry}kube-app:latest")"
 admission "Deployment without labels" "^require-labels: " "$(deployment '{}' "$resources")"
 admission "Deployment without resources" "^require-resources: " "$(deployment "$labels" '{}')"
+admission "Rollout without resources" "^require-resources: " \
+  "{apiVersion: argoproj.io/v1alpha1, kind: Rollout, metadata: {name: demo, labels: $labels}, spec: {selector: {matchLabels: {app: demo}}, template: {metadata: {labels: {app: demo}}, spec: {containers: [{name: demo, image: '${registry}kube-app:1.0.0'}]}}}}"
 admission "NodePort Service" "^restrict-nodeport: " \
   "{apiVersion: v1, kind: Service, metadata: {name: demo, labels: $labels}, spec: {type: NodePort, ports: [{port: 80}]}}"
 admission "valid Deployment (accepted)" "created \(server dry run\)$" "$(deployment "$labels" "$resources")"
@@ -108,6 +114,7 @@ reach "argocd to the Keycloak database" closed argocd deploy/argocd-repo-server 
 reach "argocd to Loki" closed argocd deploy/argocd-repo-server loki.logging.svc.cluster.local 3100
 reach "argocd to Prometheus" closed argocd deploy/argocd-repo-server prometheus-operated.monitoring.svc.cluster.local 9090
 reach "argocd to the application database" closed argocd deploy/argocd-repo-server kube-app.app.svc.cluster.local 3306
+reach "the application to Prometheus" closed app service/kube-app-web prometheus-operated.monitoring.svc.cluster.local 9090
 reach "Alloy to Loki (needed)" open logging deploy/alloy loki.logging.svc.cluster.local 3100
 
 echo

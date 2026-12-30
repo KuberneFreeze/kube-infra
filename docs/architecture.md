@@ -60,7 +60,7 @@ Par défaut, tout pod peut parler à tout autre. `platform/network-policies` fer
 | Traefik (80, 443) | tout le monde : c'est l'entrée du cluster |
 | Interfaces web (Keycloak, dex, oauth2-proxy, Headlamp, Grafana, Prometheus, Alertmanager) | Traefik |
 | Base de Keycloak | Keycloak, et l'opérateur CloudNativePG |
-| Prometheus | Traefik (login oauth2-proxy) et son `kube-rbac-proxy` |
+| Prometheus | Traefik (login oauth2-proxy), son `kube-rbac-proxy`, et Argo Rollouts |
 | Loki | Alloy (écriture) et son `kube-rbac-proxy` (lecture) |
 | `kube-rbac-proxy` | Grafana |
 | Ports de métriques | Prometheus |
@@ -122,7 +122,7 @@ Utilisateurs de démo : `alice` (admins), `bob` (viewers), `carol` (app-devs). L
 flowchart LR
   A[Ansible] -->|1. installe| ARGO[ArgoCD]
   A -->|2. crée| ROOT[Application root]
-  ROOT -->|rend platform/apps| APPS[19 Applications]
+  ROOT -->|rend platform/apps| APPS[20 Applications]
   APPS -->|plugin kustomize-envsubst| C[platform/&lt;composant&gt;]
   APPS -->|app-onboarding| APP[Application kube-app]
   APP -->|deploy/overlays/prod| KA[(dépôt kube-app)]
@@ -138,7 +138,7 @@ Ordre de déploiement (sync waves) :
 |---|---|---|
 | -10 | namespaces | tout le reste s'y installe |
 | -9 | sealed-secrets, prometheus-operator-crds | déchiffrer les secrets, CRD ServiceMonitor |
-| -8 | cert-manager, cnpg-operator, mysql-operator, storage | CRD et opérateurs |
+| -8 | cert-manager, cnpg-operator, mysql-operator, argo-rollouts, storage | CRD et opérateurs |
 | -7 | traefik, policies, network-policies, rbac | entrée HTTP, contrôle d'admission, isolation réseau, droits |
 | -6 | keycloak | IdP |
 | -5 | dex | dépend de Keycloak |
@@ -156,6 +156,7 @@ Ordre de déploiement (sync waves) :
 | AppProject `app` | `platform/app-onboarding` | seul le dépôt `kube-app`, seul le namespace `app`, aucune ressource de niveau cluster, ni ResourceQuota ni LimitRange |
 | ResourceQuota, LimitRange | `platform/app-onboarding` | plafond du namespace et valeurs par défaut |
 | MySQL Operator | `platform/mysql-operator` | gère l'InnoDBCluster déclaré par le chart de l'app |
+| Argo Rollouts | `platform/argo-rollouts` | canary de l'app : règle le poids de chaque version dans Traefik, lit le taux d'erreur dans Prometheus, annule si besoin. Déroulé : `kube-app/docs/release.md` |
 | Santé InnoDBCluster | `platform/argocd/values.yaml` | `Healthy` une fois `ONLINE`, pour que les migrations attendent la base |
 | Secrets de l'app | vault, puis `scripts/seal-secrets.py` | scellés directement dans `kube-app/deploy/overlays/prod/` |
 

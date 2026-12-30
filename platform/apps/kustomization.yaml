@@ -14,6 +14,7 @@ resources:
   - application-sealed-secrets.yaml
   - application-prometheus-operator-crds.yaml
   - application-cert-manager.yaml
+  - application-argo-rollouts.yaml
   - application-cnpg-operator.yaml
   - application-mysql-operator.yaml
   - application-storage.yaml
