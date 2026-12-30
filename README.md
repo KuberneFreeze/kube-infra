@@ -33,6 +33,7 @@ Détail pas à pas : [docs/provisioning.md](docs/provisioning.md).
 - [Architecture](docs/architecture.md) : composants, flux réseau, authentification, ordre de déploiement.
 - [Provisioning](docs/provisioning.md) : du compte AWS vide au cluster opérationnel.
 - [Recréer le cluster de zéro](docs/rebuild.md) : pas à pas, 15 à 20 minutes.
+- [Démo de soutenance](docs/demo.md) : déroulé minuté, preuves de sécurité, plan B.
 - [Choix techniques](docs/choices.md) : chaque outil, et pourquoi.
 - [Secrets](docs/secrets.md) : vault, Sealed Secrets, rotation.
 - [Exploitation](docs/runbook.md) : démarrage quotidien, accès, dépannage.

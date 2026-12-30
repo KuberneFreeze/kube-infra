@@ -6,6 +6,7 @@ ignore: |
   charts/
   .terraform/
   ansible/vars/*.vault.yml
+  ansible/files/*.vault.yml
   # Generated ciphertext, one long line per key.
   platform/*/sealedsecret-*.yaml
 
