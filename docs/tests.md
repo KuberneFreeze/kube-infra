@@ -8,9 +8,10 @@ Une fiche par test : commandes, puis résultat attendu. Tout se lance depuis `ku
 | [2. Connexions OIDC](#2-connexions-oidc) | 10 min | aucun |
 | [3. Preuves de sécurité](#3-preuves-de-sécurité) | 1 min | aucun |
 | [4. Version buguée annulée](#4-version-buguée-annulée-par-le-canary) | 10 min | quelques erreurs 500, voulues |
-| [5. Éteindre](#5-éteindre) | 2 min | coupure |
+| [5. Drain d'un worker](#5-drain-dun-worker) | 5 min, ou 20 en cas de gel | **coupure de l'app et du login** |
+| [6. Éteindre](#6-éteindre) | 2 min | coupure |
 
-Autres tests : version défaillante ([demo.md](demo.md#4-version-défaillante-8-min)), cluster recréé de zéro ([rebuild.md](rebuild.md)), upgrade et drain ([upgrade.md](upgrade.md)).
+Autres tests : version défaillante ([demo.md](demo.md#4-version-défaillante-8-min)), cluster recréé de zéro ([rebuild.md](rebuild.md)), upgrade de k3s ([upgrade.md](upgrade.md)).
 
 ## 1. Allumer et contrôler
 
@@ -146,7 +147,65 @@ gh run view <id> -R KuberneFreeze/kube-app --log-failed | grep -E 'Total|CVE'
 
 **Si le canary n'annule pas** (poids à `50 50` ou plus) : faire tout de suite ce retour arrière.
 
-## 5. Éteindre
+## 5. Drain d'un worker
+
+**But :** vider un nœud de ses pods, comme avant une maintenance, et voir si les deux autres tiennent.
+
+> **Échec le 31/12/2026 avec des VM de 4 Go :** deux nœuds figés, app coupée environ 12 min. À ne pas faire en soutenance, ni sans sauvegarde.
+
+Sauvegarder MySQL d'abord : [rebuild.md](rebuild.md#2-sauvegarder). Noter la valeur du compteur.
+
+Terminal A, le suivi (avec `KUBECONFIG` de l'étape 1) :
+
+```bash
+watch -n 5 'kubectl get nodes; kubectl top nodes; kubectl get pods -A -o wide | grep -v Completed'
+```
+
+Terminal B :
+
+```bash
+kubectl get pods -A -o wide --field-selector spec.nodeName=kube-3      # ce qui va bouger
+kubectl drain kube-3 --ignore-daemonsets --delete-emptydir-data --timeout=300s
+```
+
+Attendu : `kube-3` passe `Ready,SchedulingDisabled`, ses pods redémarrent sur les autres nœuds. Puis le rouvrir, toujours :
+
+```bash
+kubectl uncordon kube-3
+curl -s https://app.$DOMAIN/api/counter/count      # même valeur qu'avant
+```
+
+Les pods ne reviennent pas d'eux-mêmes sur `kube-3`.
+
+**Si un nœud passe `NotReady`, ou si `kubectl top nodes` affiche `<unknown>`** : il est figé. Ne pas attendre.
+
+```bash
+kubectl uncordon kube-3                                            # rendre de la place
+aws ec2 describe-instances --filters 'Name=tag:Name,Values=kube-*' \
+  --query 'Reservations[].Instances[].[Tags[?Key==`Name`]|[0].Value,InstanceId]' --output text
+aws ec2 reboot-instances --instance-ids <id du nœud figé>          # environ 3 min
+```
+
+Si c'est `kube-1`, le tunnel se coupe : relancer `make tunnel`. La suite est dans [upgrade.md](upgrade.md#si-un-nœud-ne-répond-plus).
+
+Mesuré sur AWS le 31/12/2026 :
+
+| Heure | Ce qui se passe |
+|---|---|
+| 15:17:51 | début du drain de `kube-3` |
+| 15:18:14 | drain terminé en 23 s, sans erreur |
+| vers 15:18:15 | `kube-2`, qui a reçu presque tous les pods, se fige |
+| 15:22:32 | `kube-3` rouvert, `kube-2` redémarré |
+| 15:24:35 | `kube-2` de retour, mais `kube-1` se fige : 229 Mio libres, 134 Mo/s de lecture disque |
+| 15:27:20 | `kube-1` redémarré |
+| 15:29:18 | les 3 nœuds sont `Ready` |
+| 15:30:20 | app et login de retour, compteur inchangé : aucune donnée perdue |
+
+**Cause :** la mémoire. À deux, `kube-1` et `kube-2` avaient environ 2,2 Go libres, pour 1,9 Go de pods à reprendre : presque aucune marge. Le nœud passe alors son temps à relire ses programmes sur le disque et ne répond plus. L'éviction ne se déclenche que sous 200 Mio libres : le gel arrive juste avant.
+
+**Piste, à tester :** des VM de 8 Go (`m7i-flex.large`, autorisées par le plan gratuit AWS), ou un seuil d'éviction plus haut.
+
+## 6. Éteindre
 
 Sinon, les VM consomment des crédits jusqu'à leur arrêt automatique.
 
