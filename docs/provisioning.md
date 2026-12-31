@@ -33,7 +33,7 @@ Webhook Discord : `ansible-vault edit ansible/vars/secrets.vault.yml` (clé `dis
 ```bash
 cp terraform/terraform.tfvars.example terraform/terraform.tfvars   # email ACME, URL des deux dépôts
 make infra-plan    # relire le plan
-make infra-apply   # environ 3 x t3.medium, EIP, EFS
+make infra-apply   # 3 VM (taille : instance_type dans terraform.tfvars), EIP, EFS
 ```
 
 Terraform génère deux fichiers :

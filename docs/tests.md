@@ -10,6 +10,7 @@ Une fiche par test : commandes, puis résultat attendu. Tout se lance depuis `ku
 | [4. Version buguée annulée](#4-version-buguée-annulée-par-le-canary) | 10 min | quelques erreurs 500, voulues |
 | [5. Drain d'un worker](#5-drain-dun-worker) | 5 min, ou 20 en cas de gel | **coupure de l'app et du login** |
 | [6. Éteindre](#6-éteindre) | 2 min | coupure |
+| [7. Changer la taille des VM](#7-changer-la-taille-des-vm) | 5 min | coupure |
 
 Autres tests : version défaillante ([demo.md](demo.md#4-version-défaillante-8-min)), cluster recréé de zéro ([rebuild.md](rebuild.md)), upgrade de k3s ([upgrade.md](upgrade.md)).
 
@@ -36,6 +37,8 @@ curl -s https://app.$DOMAIN/api/counter/count      # {"value":...}
 ```
 
 Compter 4 minutes. Pendant ce temps, dex, oauth2-proxy et le router MySQL passent par `CrashLoopBackOff`, et l'app répond 503 : c'est normal, ils attendent Keycloak et MySQL. ArgoCD peut afficher `Healthy` trop tôt : se fier aux pods.
+
+`oauth2-proxy` peut mettre quelques minutes de plus que l'app : tant qu'il n'est pas prêt, Prometheus et Alertmanager ne répondent pas et `make demo-proofs` échoue sur eux.
 
 Heure d'extinction automatique (en UTC), et prolongation :
 
@@ -203,7 +206,7 @@ Mesuré sur AWS le 31/12/2026 :
 
 **Cause :** la mémoire. À deux, `kube-1` et `kube-2` avaient environ 2,2 Go libres, pour 1,9 Go de pods à reprendre : presque aucune marge. Le nœud passe alors son temps à relire ses programmes sur le disque et ne répond plus. L'éviction ne se déclenche que sous 200 Mio libres : le gel arrive juste avant.
 
-**Piste, à tester :** des VM de 8 Go (`m7i-flex.large`, autorisées par le plan gratuit AWS), ou un seuil d'éviction plus haut.
+**Piste, à tester :** les VM ont 8 Go depuis le 31/12/2026 au soir ([test 7](#7-changer-la-taille-des-vm)). Le drain n'a pas encore été rejoué avec cette taille.
 
 ## 6. Éteindre
 
@@ -219,3 +222,28 @@ Crédits AWS restants :
 ```bash
 aws freetier get-account-plan-state --region us-east-1 --query accountPlanRemainingCredits
 ```
+
+## 7. Changer la taille des VM
+
+Les disques, les données et l'IP fixe sont gardés. Le plan gratuit AWS n'autorise que certaines tailles :
+
+```bash
+aws ec2 describe-instance-types --filters Name=free-tier-eligible,Values=true \
+  --query 'InstanceTypes[].[InstanceType,MemoryInfo.SizeInMiB]' --output text
+```
+
+VM éteintes ([étape 6](#6-éteindre)), modifier `instance_type` dans `terraform/terraform.tfvars` (hors Git), par exemple `"m7i-flex.large"`, puis :
+
+```bash
+make infra-plan      # attendu : 0 to add, 4 to change, 0 to destroy
+make infra-apply
+```
+
+Les 4 changements sont les 3 VM et la règle d'arrêt du soir. **Si le plan annonce une destruction, ne pas appliquer.** Ensuite, rallumer et contrôler : [étape 1](#1-allumer-et-contrôler).
+
+| Taille | Mémoire | Prix par VM et par heure (eu-north-1, 31/12/2026) |
+|---|---|---|
+| `c7i-flex.large` | 4 Go | 0,09077 $ |
+| `m7i-flex.large` | 8 Go | 0,10175 $ |
+
+Fait le 31/12/2026 : app de retour moins de 2 min après le démarrage des VM, compteur inchangé.
