@@ -6,7 +6,7 @@ Déroulé à suivre tel quel, environ **35 minutes**. Il couvre les 4 démonstra
 |---|---|
 | Cluster neuf avec Ansible | 1 |
 | Nouvelle version par GitOps | 3 |
-| Rollout sans coupure, version défaillante bloquée | 3 et 4 |
+| Release canary sans coupure, version défaillante bloquée | 3 et 4 |
 | OIDC, HTTPS et admission appliqués | 5 |
 
 L'ordre compte : la recréation du cluster prend 11 minutes, pendant lesquelles on présente l'architecture.
@@ -15,7 +15,7 @@ L'ordre compte : la recréation du cluster prend 11 minutes, pendant lesquelles 
 
 - [ ] Répéter tout ce déroulé une fois.
 - [ ] `make validate` et `make lint` sans erreur, les deux dépôts poussés.
-- [ ] Choisir deux numéros de version libres : `git -C ../kube-app tag | tail -3`.
+- [ ] Choisir deux numéros de version libres (trois avec la version buguée) : `git -C ../kube-app tag | tail -3`.
 - [ ] Vérifier que les fichiers hors Git sont sur le PC de démo (liste dans [rebuild.md](rebuild.md#avant-de-commencer)).
 
 ## 30 minutes avant
@@ -84,7 +84,7 @@ Terminal A, la charge HTTP (18 minutes, elle couvre aussi l'étape 4) :
 Terminal C :
 
 ```bash
-NEW=0.2.5              # numéro libre
+NEW=0.3.1              # numéro libre
 git pull
 git tag -a v$NEW -m "v$NEW" && git push origin v$NEW
 ```
@@ -103,7 +103,7 @@ git tag -a v$NEW -m "v$NEW" && git push origin v$NEW
 Le suffixe `-faulty` construit une image dont `/readyz` répond toujours 503. Terminal C :
 
 ```bash
-BAD=0.2.6-faulty       # numéro libre, suffixe obligatoire
+BAD=0.3.2-faulty       # numéro libre, suffixe obligatoire
 git tag -a v$BAD -m "faulty demo" && git push origin v$BAD
 kubectl -n app get pods -l app.kubernetes.io/component=web -w
 ```
@@ -129,7 +129,7 @@ Dans ArgoCD, **Refresh** : `kube-app` redevient `Healthy`. À la fin, `load.sh` 
 La version `-faulty` ne démarre jamais, donc Kubernetes suffit. La version `-buggy` démarre bien, mais une requête sur deux échoue : seul le canary la voit. Une fois l'étape 4 finie, relancer une charge de 300 s dans le terminal A, puis dans le terminal C :
 
 ```bash
-BUG=0.2.7-buggy        # numéro libre, suffixe obligatoire
+BUG=0.3.3-buggy        # numéro libre, suffixe obligatoire
 git tag -a v$BUG -m "buggy demo" && git push origin v$BUG
 kubectl -n app get analysisrun -w
 ```

@@ -174,6 +174,7 @@ Ordre de déploiement (sync waves) :
 | Arrêt | `k8s-pods-stop` arrête les conteneurs avant le réseau, en 60 s au plus. Sans lui, une base qui écrit sur l'EFS bloque l'extinction. | rôle Ansible `common` |
 | Arrêt | Postgres n'attend que 10 s le départ de Keycloak (`smartShutdownTimeout`), pour se fermer proprement dans ce délai | `platform/keycloak` |
 | Arrêt | le sidecar `kustomize-envsubst` passe par un shell, car `argocd-cmp-server` ignore `SIGTERM` | `platform/argocd` |
+| Arrêt | l'opérateur MySQL s'arrête en 10 s au plus : il peut se bloquer quand MySQL s'arrête en même temps que lui. Il ne garde aucun état | `platform/mysql-operator` |
 | Démarrage | `k8sClusterDomain` est fixé : l'opérateur MySQL ne dépend plus du DNS, pas encore prêt | `platform/mysql-operator` |
 | Démarrage | `kube-app-db-watchdog` remet MySQL en ligne si l'opérateur a démarré trop tard | dépôt `kube-app` |
 

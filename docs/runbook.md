@@ -55,4 +55,5 @@ make validate                                            # tous les composants +
 2. Ajouter `platform/apps/application-<nom>.yaml` avec la bonne sync wave, puis le référencer dans `platform/apps/kustomization.yaml`.
 3. Si le composant a besoin d'un namespace, l'ajouter dans `platform/namespaces/`.
 4. Ouvrir ses ports dans `platform/network-policies/` : tout est fermé par défaut. Un nouveau namespace s'ajoute aussi à `networkpolicy-default-deny.yaml`, et à la liste de la source `Loki` dans `platform/monitoring/values.yaml` (sinon ses logs n'apparaissent pas dans Grafana).
-5. Lancer `make validate`, `make lint` et `make scan`, puis commit et push. ArgoCD fait le reste.
+5. Vérifier la mémoire réservée : le total est juste sous le seuil de l'alerte `KubeMemoryOvercommit` (environ 4 690 Mo sur 4 724 le 31/12/2026). Réduire une réservation ailleurs si besoin.
+6. Lancer `make validate`, `make lint` et `make scan`, puis commit et push. ArgoCD fait le reste.
