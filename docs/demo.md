@@ -15,6 +15,7 @@ L'ordre compte : la recréation du cluster prend 11 minutes, pendant lesquelles 
 
 - [ ] Répéter tout ce déroulé une fois.
 - [ ] `make validate` et `make lint` sans erreur, les deux dépôts poussés.
+- [ ] Relancer la CI de `kube-app` et vérifier que `Scan image` passe : une faille publiée dans la nuit bloque toute release. Commande : `gh run rerun $(gh run list -R KuberneFreeze/kube-app -b main -L 1 --json databaseId -q '.[0].databaseId') -R KuberneFreeze/kube-app`.
 - [ ] Choisir deux numéros de version libres (trois avec la version buguée) : `git -C ../kube-app tag | tail -3`.
 - [ ] Vérifier que les fichiers hors Git sont sur le PC de démo (liste dans [rebuild.md](rebuild.md#avant-de-commencer)).
 
@@ -124,9 +125,9 @@ git commit -am "chore(release): roll back to $NEW" && git push
 
 Dans ArgoCD, **Refresh** : `kube-app` redevient `Healthy`. À la fin, `load.sh` affiche `OK: no error during the run`.
 
-### Option : version buguée, annulée par le canary (5 min)
+### Option : version buguée, annulée par le canary (8 min)
 
-La version `-faulty` ne démarre jamais, donc Kubernetes suffit. La version `-buggy` démarre bien, mais une requête sur deux échoue : seul le canary la voit. Une fois l'étape 4 finie, relancer une charge de 300 s dans le terminal A, puis dans le terminal C :
+La version `-faulty` ne démarre jamais, donc Kubernetes suffit. La version `-buggy` démarre bien, mais une requête sur deux échoue : seul le canary la voit. Une fois l'étape 4 finie, relancer une charge de 480 s dans le terminal A (5 min mesurées entre le tag et l'annulation), puis dans le terminal C :
 
 ```bash
 BUG=0.3.3-buggy        # numéro libre, suffixe obligatoire
