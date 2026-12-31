@@ -35,7 +35,7 @@ Pendant le drain :
 
 Vécu le 30/12/2026 (1.37.2 vers 1.37.4) : `kube-1` a manqué de mémoire pendant le drain de `kube-3` et s'est figé, API et SSH compris. App coupée 9 min 40, login 14 min 25, aucune donnée perdue. Depuis, la mémoire du système est réservée et l'éviction est active ([architecture.md](architecture.md), section Nœuds).
 
-**Cela ne suffit pas.** Drain rejoué le 31/12/2026 : `kube-2`, puis `kube-1`, se sont figés, app coupée environ 12 min. Avec 4 Go par VM, deux nœuds n'ont pas la place de reprendre les pods du troisième. Prévoir une coupure à chaque upgrade tant que les VM ne sont pas plus grandes. Détail : [tests.md](tests.md#5-drain-dun-worker).
+**Cela ne suffit pas.** Drain rejoué le 31/12/2026 : `kube-2`, puis `kube-1`, se sont figés, app coupée environ 12 min. Avec 4 Go par VM, deux nœuds n'ont pas la place de reprendre les pods du troisième. Avec 8 Go par VM, le drain de `kube-3` réussit (01/01/2027) : aucun nœud figé, app coupée 37 s, le temps que MySQL change de nœud. Détail : [tests.md](tests.md#5-drain-dun-worker).
 
 1. `aws ec2 reboot-instances --instance-ids <id>` : compter 4 minutes si la machine est figée. Le playbook reprend seul au retour.
 2. `kubectl get nodes` : `kubectl uncordon <nœud>` sur tout nœud `SchedulingDisabled`.

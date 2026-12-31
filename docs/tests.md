@@ -8,7 +8,7 @@ Une fiche par test : commandes, puis résultat attendu. Tout se lance depuis `ku
 | [2. Connexions OIDC](#2-connexions-oidc) | 10 min | aucun |
 | [3. Preuves de sécurité](#3-preuves-de-sécurité) | 1 min | aucun |
 | [4. Version buguée annulée](#4-version-buguée-annulée-par-le-canary) | 10 min | quelques erreurs 500, voulues |
-| [5. Drain d'un worker](#5-drain-dun-worker) | 5 min, ou 20 en cas de gel | **coupure de l'app et du login** |
+| [5. Drain d'un worker](#5-drain-dun-worker) | 5 min | app coupée environ 40 s si MySQL change de nœud |
 | [6. Éteindre](#6-éteindre) | 2 min | coupure |
 | [7. Changer la taille des VM](#7-changer-la-taille-des-vm) | 5 min | coupure |
 
@@ -154,7 +154,7 @@ gh run view <id> -R KuberneFreeze/kube-app --log-failed | grep -E 'Total|CVE'
 
 **But :** vider un nœud de ses pods, comme avant une maintenance, et voir si les deux autres tiennent.
 
-> **Échec le 31/12/2026 avec des VM de 4 Go :** deux nœuds figés, app coupée environ 12 min. À ne pas faire en soutenance, ni sans sauvegarde.
+> **Réussi le 01/01/2027 avec des VM de 8 Go :** aucun nœud figé, app coupée 37 s, login jamais coupé. **Échec le 31/12/2026 avec 4 Go :** deux nœuds figés, app coupée environ 12 min. Ne pas le faire sur des VM de 4 Go, ni sans sauvegarde.
 
 Sauvegarder MySQL d'abord : [rebuild.md](rebuild.md#2-sauvegarder). Noter la valeur du compteur.
 
@@ -191,7 +191,25 @@ aws ec2 reboot-instances --instance-ids <id du nœud figé>          # environ 3
 
 Si c'est `kube-1`, le tunnel se coupe : relancer `make tunnel`. La suite est dans [upgrade.md](upgrade.md#si-un-nœud-ne-répond-plus).
 
-Mesuré sur AWS le 31/12/2026 :
+### Résultat avec 8 Go (01/01/2027)
+
+Sous charge : `../kube-app/scripts/load.sh https://app.$DOMAIN/api/counter/count 170 4`, lancé 10 s avant le drain.
+
+| Heure | Ce qui se passe |
+|---|---|
+| 00:18:18 | début du drain de `kube-3` : MySQL, un pod web, Alertmanager |
+| 00:19:22 | MySQL s'arrête, premières erreurs de l'app |
+| 00:19:26 | drain terminé en 68 s, sans erreur |
+| 00:19:59 | MySQL a redémarré sur `kube-2`, l'app répond de nouveau |
+
+- App coupée **37 s** : 5 269 requêtes, 1 183 erreurs (500 puis 503), toutes dans cet intervalle. MySQL n'a qu'une instance, donc l'app attend qu'elle redémarre ailleurs. `load.sh` finit par `FAIL` : c'est attendu.
+- Login (dex et Keycloak) jamais coupé : leurs pods n'étaient pas sur `kube-3`.
+- Compteur inchangé, aucune donnée perdue.
+- Mémoire utilisée au plus haut : `kube-1` 4,7 Go, `kube-2` 3,2 Go, sur 7,6 Go chacun. Les 3 nœuds sont restés `Ready`.
+
+Limite du test : `kube-3` portait moins de pods que la veille (environ 0,9 Go au lieu de 1,9). Mais à la fin, les deux nœuds restants portaient bien toute la plateforme. Le drain de `kube-1` et de `kube-2` n'a pas été rejoué avec 8 Go.
+
+### Résultat avec 4 Go (31/12/2026)
 
 | Heure | Ce qui se passe |
 |---|---|
@@ -206,7 +224,7 @@ Mesuré sur AWS le 31/12/2026 :
 
 **Cause :** la mémoire. À deux, `kube-1` et `kube-2` avaient environ 2,2 Go libres, pour 1,9 Go de pods à reprendre : presque aucune marge. Le nœud passe alors son temps à relire ses programmes sur le disque et ne répond plus. L'éviction ne se déclenche que sous 200 Mio libres : le gel arrive juste avant.
 
-**Piste, à tester :** les VM ont 8 Go depuis le 31/12/2026 au soir ([test 7](#7-changer-la-taille-des-vm)). Le drain n'a pas encore été rejoué avec cette taille.
+**Correction :** des VM de 8 Go ([test 7](#7-changer-la-taille-des-vm)).
 
 ## 6. Éteindre
 
