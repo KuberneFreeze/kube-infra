@@ -11,6 +11,7 @@ Une fiche par test : commandes, puis résultat attendu. Tout se lance depuis `ku
 | [5. Drain d'un worker](#5-drain-dun-worker) | 5 min | app coupée environ 40 s si MySQL change de nœud |
 | [6. Éteindre](#6-éteindre) | 2 min | coupure |
 | [7. Changer la taille des VM](#7-changer-la-taille-des-vm) | 5 min | coupure |
+| [8. Pod Invaders et autoscaling](#8-pod-invaders-et-autoscaling) | 10 min | aucun |
 
 Autres tests : version défaillante ([demo.md](demo.md#4-version-défaillante-8-min)), cluster recréé de zéro ([rebuild.md](rebuild.md)), upgrade de k3s ([upgrade.md](upgrade.md)).
 
@@ -265,3 +266,63 @@ Les 4 changements sont les 3 VM et la règle d'arrêt du soir. **Si le plan anno
 | `m7i-flex.large` | 8 Go | 0,10175 $ |
 
 Fait le 31/12/2026 : app de retour moins de 2 min après le démarrage des VM, compteur inchangé.
+
+## 8. Pod Invaders et autoscaling
+
+**But :** un pod détruit en jouant est remplacé par Kubernetes, le jeu ne peut rien supprimer d'autre, et KEDA ajoute des serveurs quand les joueurs arrivent. Règles du jeu : `docs/game.md` dans `kube-app`.
+
+**État au 01/01/2027 :** réussi sur un cluster local. **Pas encore joué sur AWS.**
+
+### Sur AWS
+
+VM allumées ([étape 1](#1-allumer-et-contrôler)). Au premier allumage, ArgoCD installe KEDA et le jeu tout seul.
+
+```bash
+kubectl -n argocd get applications keda game-onboarding pod-invaders   # Synced / Healthy
+kubectl -n game get pods          # 2 serveurs et Valkey, 1/1
+kubectl -n arena get pods         # 12 cibles, 1/1
+kubectl -n game get certificate   # READY True
+make demo-proofs                  # section "Pod Invaders" comprise
+```
+
+Dans deux autres terminaux, avec le même `KUBECONFIG` :
+
+```bash
+kubectl -n arena get pods -w      # les pods détruits et leurs remplaçants
+kubectl -n game get hpa -w        # le nombre de serveurs
+```
+
+1. Ouvrir `https://game.$DOMAIN/screen` avec `alice`, puis scanner le QR code avec un téléphone.
+2. **Lancer 90 s** et jouer. Attendu : chaque créature détruite revient avec un autre nom.
+3. Choisir **50 bots**. Attendu : de 2 à 5 serveurs, car KEDA vise 10 joueurs par serveur. Le 6e n'arrive qu'au-dessus de 50 joueurs.
+4. Remettre **0 bot**. Attendu : retour à 2 serveurs en quelques minutes.
+5. Ouvrir le tableau **Pod Invaders** dans Grafana : les courbes suivent les étapes 2 à 4.
+
+À relever : temps de remplacement d'un pod, mémoire des nœuds (`kubectl top nodes`), processeur de `kube-1` pendant la partie.
+
+### Sans cluster, avec de faux pods
+
+Depuis `kube-app/`, avec Docker :
+
+```bash
+docker run -d --rm --name invaders-valkey -p 127.0.0.1:6379:6379 valkey/valkey:9.2.2-alpine
+cd game
+FLEET=fake PUBLIC_URL=http://<ip du PC>:8080 go run . serve    # grand écran : http://localhost:8081/screen
+docker stop invaders-valkey                                     # à la fin
+```
+
+Le port 8080 est ouvert à tout le réseau local pendant ce temps, pour les téléphones.
+
+### Résultat sur un cluster local (01/01/2027)
+
+Cluster kind jetable de 3 nœuds, avec les vrais namespaces, règles d'admission, quotas, droits et KEDA.
+
+| Mesure | Résultat |
+|---|---|
+| Remplacement d'un pod | 0,7 s en médiane, 1,4 s pour 95 % des pods |
+| 50 bots | de 2 à 5 serveurs en 15 s environ, 10 joueurs sur chacun |
+| Retour à 0 bot | 2 serveurs |
+| Mémoire d'un serveur de jeu | 37 Mio au plus |
+| Droits du jeu | supprimer un pod : oui dans `arena`, non dans `game` et `kube-system`. Créer un pod, lire un Secret : non |
+
+Non testé en local : HTTPS, login du grand écran, téléchargement des images privées, tableau Grafana. Sur AWS, le remplacement sera sans doute plus lent.

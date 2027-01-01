@@ -64,7 +64,7 @@ watch kubectl -n argocd get applications
 5. Les deux dépôts : `kube-infra` pour la plateforme, `kube-app` pour l'application.
 6. Les choix d'outils : [choices.md](choices.md).
 
-Continuer quand les **22 Applications** sont `Synced` et `Healthy`.
+Continuer quand les **25 Applications** sont `Synced` et `Healthy`.
 
 ## 2. Données restaurées (1 min)
 
