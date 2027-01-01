@@ -1,0 +1,20 @@
+---
+# Registers Pod Invaders (kube-app repository) with the platform: AppProject
+# limited to the "game" and "arena" namespaces, the Application itself, quotas,
+# and the only rights of the game on the cluster.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: kube-platform
+    includeSelectors: false
+resources:
+  - appproject-game.yaml
+  - application-pod-invaders.yaml
+  - resourcequota-game.yaml
+  - resourcequota-arena.yaml
+  - limitrange-game.yaml
+  - limitrange-arena.yaml
+  - networkpolicy-arena.yaml
+  - role-pod-invaders.yaml
+  - rolebinding-pod-invaders.yaml

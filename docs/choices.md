@@ -40,6 +40,8 @@ Pour chaque besoin : le choix retenu, la raison, et l'alternative écartée.
 
 **Déploiement progressif : Argo Rollouts.** Une version qui démarre bien mais qui renvoie des erreurs est retirée toute seule, ce qu'un Deployment ne sait pas faire. Le découpage du trafic passe par un `TraefikService` pondéré : l'app utilise donc un `IngressRoute` au lieu d'un Ingress. Droits réduits par rapport au chart, qui laisse le contrôleur lire tous les Secrets du cluster. Pas d'interface web : elle n'a pas de login. *Écarté : Flagger, qui crée lui-même des objets absents de Git.*
 
+**Autoscaling du jeu : KEDA.** Pod Invaders a besoin de serveurs selon le nombre de joueurs, lu dans Prometheus. Le processeur ne dit rien : quelques téléphones n'en consomment presque pas. KEDA ne surveille que le namespace `game` et ne lit aucun Secret ailleurs. *Écarté : l'HPA seul (processeur et mémoire uniquement) ; prometheus-adapter, plus long à configurer.*
+
 **Admission : ValidatingAdmissionPolicy.** Imposé. Natif, en CEL, sans webhook à opérer.
 
 **Accès aux VM : SSH tunnelé par SSM.** Aucun port SSH ouvert. *Écarté : le plugin de connexion `aws_ssm` d'Ansible, qui demande un bucket S3.*

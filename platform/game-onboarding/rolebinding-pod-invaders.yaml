@@ -1,0 +1,17 @@
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: pod-invaders
+  namespace: arena
+  labels:
+    app.kubernetes.io/name: pod-invaders
+    app.kubernetes.io/component: rbac
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: pod-invaders
+subjects:
+  - kind: ServiceAccount
+    name: pod-invaders-server
+    namespace: game

@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """Generate the SealedSecrets of the platform from the Ansible Vault.
 
-Usage: scripts/seal-secrets.py [secret-name ...]
+Usage: scripts/seal-secrets.py [secret-name | namespace/secret-name ...]
   Without arguments, every secret is (re)sealed. Sealing is not deterministic:
   only reseal what changed, e.g. `scripts/seal-secrets.py alertmanager-discord`.
 
 Platform secrets are written under platform/<component>/. Application secrets
 (namespace "app") are written into the kube-app repository, cloned next to this
-one by default (override with KUBE_APP_DIR), under deploy/overlays/prod/.
+one by default (override with KUBE_APP_DIR), under deploy/overlays/prod/, and
+those of Pod Invaders ("game" and "arena") under deploy/game/overlays/prod/.
 
 To change a value: `ansible-vault edit ansible/vars/secrets.vault.yml`, then reseal.
 No cluster is needed: sealing uses the public certificate only.
@@ -26,6 +27,7 @@ VAULT_FILE = ROOT / "ansible/vars/secrets.vault.yml"
 SEALING_CERT = ROOT / "platform/sealed-secrets/sealing-cert.pem"
 KUBE_APP_DIR = Path(os.environ.get("KUBE_APP_DIR", ROOT.parent / "kube-app")).resolve()
 APP_OVERLAY = KUBE_APP_DIR / "deploy/overlays/prod"
+GAME_OVERLAY = KUBE_APP_DIR / "deploy/game/overlays/prod"
 
 
 def load_vault() -> dict:
@@ -43,6 +45,8 @@ def dockerconfigjson(registry: str, username: str, token: str) -> str:
 def app_definitions(a: dict) -> list[dict]:
     """Secrets of the application namespace, sealed into the kube-app repository."""
     common = dict(namespace="app", repo="app", labels={"app.kubernetes.io/part-of": "kube-app"})
+    pull = dict(name="ghcr-pull", type="kubernetes.io/dockerconfigjson",
+                data={".dockerconfigjson": dockerconfigjson("ghcr.io", a["ghcr_username"], a["ghcr_pull_token"])})
     return [
         dict(common, name="kube-app-env",
              data={"APP_KEY": a["app_key"], "DB_PASSWORD": a["mysql_app_password"]}),
@@ -51,8 +55,10 @@ def app_definitions(a: dict) -> list[dict]:
              data={"rootUser": "root", "rootHost": "%", "rootPassword": a["mysql_root_password"]}),
         dict(common, name="kube-app-db-backup",
              data={"password": a["mysql_backup_password"]}),
-        dict(common, name="ghcr-pull", type="kubernetes.io/dockerconfigjson",
-             data={".dockerconfigjson": dockerconfigjson("ghcr.io", a["ghcr_username"], a["ghcr_pull_token"])}),
+        dict(common, **pull),
+        # A sealed secret is bound to its namespace: one copy for each.
+        *(dict(pull, namespace=namespace, repo="game", labels={"app.kubernetes.io/part-of": "pod-invaders"})
+          for namespace in ("game", "arena")),
     ]
 
 
@@ -118,6 +124,8 @@ def target_of(d: dict) -> Path:
     name = f"sealedsecret-{d['name']}.yaml"
     if d.get("repo") == "app":
         return APP_OVERLAY / name
+    if d.get("repo") == "game":
+        return GAME_OVERLAY / f"sealedsecret-{d['name']}-{d['namespace']}.yaml"
     return ROOT / "platform" / d["component"] / name
 
 
@@ -127,7 +135,7 @@ def main(selected: list[str]) -> int:
     if "vault_app_secrets" in vault:
         defs += app_definitions(vault["vault_app_secrets"])
     for d in defs:
-        if selected and d["name"] not in selected:
+        if selected and d["name"] not in selected and f"{d['namespace']}/{d['name']}" not in selected:
             continue
         target = target_of(d)
         if not target.parent.is_dir():

@@ -1,0 +1,16 @@
+---
+# All the rights of the game servers on the cluster: see and delete the pods of
+# the arena. No "deletecollection", no creation, no other namespace: taken over,
+# a server can only do what the game already does.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: pod-invaders
+  namespace: arena
+  labels:
+    app.kubernetes.io/name: pod-invaders
+    app.kubernetes.io/component: rbac
+rules:
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [get, list, watch, delete]

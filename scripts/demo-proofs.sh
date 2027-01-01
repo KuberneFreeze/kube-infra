@@ -32,7 +32,7 @@ check() {
 http() { curl -s -o /dev/null --max-time 10 -w "$1" "$2" || true; }
 
 echo "HTTPS: HTTP redirects, the certificate is trusted"
-for name in app argocd grafana headlamp prometheus alertmanager auth dex; do
+for name in app argocd grafana headlamp prometheus alertmanager auth dex game; do
   check "http://$name" "^301 https://" "$(http '%{http_code} %{redirect_url}' "http://$name.$domain/")"
   check "https://$name" "^(200|302)$" "$(http '%{http_code}' "https://$name.$domain/")"
 done
@@ -42,6 +42,8 @@ for name in prometheus alertmanager; do
   target=$(http '%{redirect_url}' "https://$name.$domain/")
   check "$name, no session" "^https://dex\.$domain/auth$" "${target%%\?*}"
 done
+target=$(http '%{redirect_url}' "https://game.$domain/screen")
+check "game big screen, no session" "^https://dex\.$domain/auth$" "${target%%\?*}"
 target=$(http '%{redirect_url}' "https://argocd.$domain/auth/login")
 check "argocd login" "^https://dex\.$domain/auth$" "${target%%\?*}"
 target=$(http '%{redirect_url}' "https://grafana.$domain/login/generic_oauth")
@@ -72,6 +74,21 @@ can carol app-devs no get pods.metrics.k8s.io argocd
 can carol app-devs yes get rollouts.argoproj.io app
 can carol app-devs no create analysisruns.argoproj.io app
 can carol app-devs no patch rollouts.argoproj.io app
+
+echo "Pod Invaders: the game can only delete its targets"
+# game_can <expected> <verb> <resource> <namespace>
+game_can() {
+  local answer
+  answer=$(kubectl auth can-i "$2" "$3" -n "$4" \
+    --as system:serviceaccount:game:pod-invaders-server 2>/dev/null || true)
+  check "the game: $2 $3 in $4" "^$1$" "$answer"
+}
+game_can yes delete pods arena
+game_can no deletecollection pods arena
+game_can no create pods arena
+game_can no delete pods game
+game_can no delete pods app
+game_can no get secrets game
 
 echo "Admission: ValidatingAdmissionPolicy refuses bad manifests"
 labels='{app.kubernetes.io/name: demo, app.kubernetes.io/instance: demo, app.kubernetes.io/part-of: demo}'

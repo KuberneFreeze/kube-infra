@@ -1,0 +1,18 @@
+---
+# 12 targets and the ones being replaced: a pod that stops still counts.
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: arena
+  namespace: arena
+  labels:
+    app.kubernetes.io/name: arena
+    app.kubernetes.io/component: quota
+spec:
+  hard:
+    pods: "30"
+    requests.cpu: 200m
+    requests.memory: 512Mi
+    limits.memory: 1536Mi
+    persistentvolumeclaims: "0"
+    services: "0"

@@ -1,0 +1,36 @@
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: pod-invaders
+  namespace: argocd
+  labels:
+    app.kubernetes.io/name: pod-invaders
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: game
+  source:
+    repoURL: ${APP_REPO_URL}
+    targetRevision: main
+    path: deploy/game/overlays/prod
+    plugin:
+      name: kustomize-envsubst
+      env:
+        - { name: CLUSTER_DOMAIN, value: "${CLUSTER_DOMAIN}" }
+        - { name: APP_REGISTRY, value: "${APP_REGISTRY}" }
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: game
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=false
+    retry:
+      limit: 10
+      backoff:
+        duration: 30s
+        factor: 2
+        maxDuration: 5m

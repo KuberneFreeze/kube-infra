@@ -5,11 +5,14 @@ resources:
   - namespace-app.yaml
   - namespace-argo-rollouts.yaml
   - namespace-argocd.yaml
+  - namespace-arena.yaml
   - namespace-auth.yaml
   - namespace-cert-manager.yaml
   - namespace-cnpg-system.yaml
+  - namespace-game.yaml
   - namespace-headlamp.yaml
   - namespace-ingress.yaml
+  - namespace-keda.yaml
   - namespace-logging.yaml
   - namespace-monitoring.yaml
   - namespace-mysql-operator.yaml

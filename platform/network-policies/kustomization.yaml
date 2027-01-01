@@ -20,6 +20,7 @@ resources:
   - networkpolicy-cnpg-system.yaml
   - networkpolicy-headlamp.yaml
   - networkpolicy-ingress.yaml
+  - networkpolicy-keda.yaml
   - networkpolicy-kube-system.yaml
   - networkpolicy-logging.yaml
   - networkpolicy-monitoring.yaml

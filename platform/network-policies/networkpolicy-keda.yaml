@@ -1,0 +1,44 @@
+---
+# The Kubernetes API asks KEDA for the metrics of the autoscalers. It runs on
+# the node, not in a pod: only the port can be named.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: keda-metrics-apiserver
+  namespace: keda
+spec:
+  podSelector:
+    matchLabels:
+      app: keda-operator-metrics-apiserver
+  policyTypes: [Ingress]
+  ingress:
+    - ports:
+        - { port: 6443, protocol: TCP }
+---
+# The metrics server gets its values from the operator. Prometheus scrapes it.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: keda-operator
+  namespace: keda
+spec:
+  podSelector:
+    matchLabels:
+      app: keda-operator
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: keda-operator-metrics-apiserver
+      ports:
+        - { port: 9666, protocol: TCP }
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: prometheus
+      ports:
+        - { port: 8080, protocol: TCP }

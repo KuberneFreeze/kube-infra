@@ -16,6 +16,7 @@ resources:
   - application-cert-manager.yaml
   - application-argo-rollouts.yaml
   - application-cnpg-operator.yaml
+  - application-keda.yaml
   - application-mysql-operator.yaml
   - application-storage.yaml
   - application-traefik.yaml
@@ -30,6 +31,7 @@ resources:
   - application-monitoring.yaml
   - application-logging.yaml
   - application-app-onboarding.yaml
+  - application-game-onboarding.yaml
 patches:
   - target:
       kind: Application

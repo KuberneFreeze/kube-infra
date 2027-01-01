@@ -1,0 +1,30 @@
+---
+# Scope of the game: the kube-app repository only, two namespaces, no
+# cluster-scoped resource. The quotas, the network isolation of the arena and the
+# right to delete pods belong to the platform: the game cannot widen them.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: game
+  namespace: argocd
+  labels:
+    app.kubernetes.io/name: game
+spec:
+  description: Pod Invaders (kube-app repository)
+  sourceRepos:
+    - ${APP_REPO_URL}
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: game
+    - server: https://kubernetes.default.svc
+      namespace: arena
+  clusterResourceWhitelist: []
+  namespaceResourceBlacklist:
+    - group: ""
+      kind: ResourceQuota
+    - group: ""
+      kind: LimitRange
+    - group: rbac.authorization.k8s.io
+      kind: Role
+    - group: rbac.authorization.k8s.io
+      kind: RoleBinding

@@ -1,0 +1,39 @@
+---
+# Only this namespace is watched and scaled.
+watchNamespace: game
+image:
+  pullPolicy: IfNotPresent
+# The webhooks only check what Git already describes.
+webhooks:
+  enabled: false
+permissions:
+  # No access to the Secrets of the other namespaces.
+  operator:
+    restrict:
+      secret: true
+  metricServer:
+    restrict:
+      secret: true
+rbac:
+  # Deployments and StatefulSets only.
+  enabledCustomScaledRefKinds: false
+resources:
+  operator:
+    requests:
+      cpu: 20m
+      memory: 64Mi
+    limits:
+      cpu: null
+      memory: 256Mi
+  metricServer:
+    requests:
+      cpu: 10m
+      memory: 64Mi
+    limits:
+      cpu: null
+      memory: 192Mi
+prometheus:
+  operator:
+    enabled: true
+    serviceMonitor:
+      enabled: true

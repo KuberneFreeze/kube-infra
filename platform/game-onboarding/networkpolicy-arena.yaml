@@ -1,0 +1,14 @@
+---
+# The targets talk to nobody, and nobody talks to them. The kubelet still
+# reaches their probes: the traffic of the node itself is always allowed.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+  namespace: arena
+  labels:
+    app.kubernetes.io/name: arena
+    app.kubernetes.io/component: network
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]

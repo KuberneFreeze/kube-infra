@@ -50,6 +50,8 @@ Les nœuds communiquent par leurs IP privées (stables). Flannel (VXLAN) relie l
 | `prometheus.<domaine>` | Prometheus | oauth2-proxy (groupe `k8s-admins`) |
 | `alertmanager.<domaine>` | Alertmanager | oauth2-proxy (groupe `k8s-admins`) |
 | `oauth.<domaine>` | oauth2-proxy (callback) | — |
+| `game.<domaine>` | Pod Invaders, téléphones | code du QR code |
+| `game.<domaine>/screen` | Pod Invaders, grand écran et boutons | oauth2-proxy (groupe `k8s-admins`) |
 
 ## Isolation réseau
 
@@ -60,15 +62,17 @@ Par défaut, tout pod peut parler à tout autre. `platform/network-policies` fer
 | Traefik (80, 443) | tout le monde : c'est l'entrée du cluster |
 | Interfaces web (Keycloak, dex, oauth2-proxy, Headlamp, Grafana, Prometheus, Alertmanager) | Traefik |
 | Base de Keycloak | Keycloak, et l'opérateur CloudNativePG |
-| Prometheus | Traefik (login oauth2-proxy), son `kube-rbac-proxy`, et Argo Rollouts |
+| Prometheus | Traefik (login oauth2-proxy), son `kube-rbac-proxy`, Argo Rollouts et KEDA |
 | Loki | Alloy (écriture) et son `kube-rbac-proxy` (lecture) |
 | `kube-rbac-proxy` | Grafana |
 | Ports de métriques | Prometheus |
 | CoreDNS, metrics-server, webhooks d'admission | tout le monde : l'API les appelle depuis un nœud, sans IP stable |
 | Namespace `app` | règles du chart `kube-app` |
+| Namespace `game` | règles du chart `pod-invaders` |
+| Namespace `arena` | personne, et aucune sortie |
 | Composants d'ArgoCD | règles du chart ArgoCD |
 
-Limites : les sorties ne sont filtrées que dans `app`, et une NetworkPolicy ne s'applique pas aux pods du réseau hôte (node-exporter, csi-nfs).
+Limites : les sorties ne sont filtrées que dans `app`, `game` et `arena`, et une NetworkPolicy ne s'applique pas aux pods du réseau hôte (node-exporter, csi-nfs).
 
 Conséquence pour le debug : `kubectl get --raw .../proxy/` vers Prometheus ou Loki est refusé si le pod n'est pas sur `kube-1`. Utiliser `kubectl port-forward`.
 
@@ -122,10 +126,12 @@ Utilisateurs de démo : `alice` (admins), `bob` (viewers), `carol` (app-devs). L
 flowchart LR
   A[Ansible] -->|1. installe| ARGO[ArgoCD]
   A -->|2. crée| ROOT[Application root]
-  ROOT -->|rend platform/apps| APPS[20 Applications]
+  ROOT -->|rend platform/apps| APPS[22 Applications]
   APPS -->|plugin kustomize-envsubst| C[platform/&lt;composant&gt;]
   APPS -->|app-onboarding| APP[Application kube-app]
+  APPS -->|game-onboarding| GAME[Application pod-invaders]
   APP -->|deploy/overlays/prod| KA[(dépôt kube-app)]
+  GAME -->|deploy/game/overlays/prod| KA
 ```
 
 - **Ansible** installe k3s, restaure la clé Sealed Secrets, applique `namespaces`, `prometheus-operator-crds`, `sealed-secrets` et `argocd`, puis crée l'Application `root`. Ensuite, Ansible ne touche plus au cluster.
@@ -138,13 +144,14 @@ Ordre de déploiement (sync waves) :
 |---|---|---|
 | -10 | namespaces | tout le reste s'y installe |
 | -9 | sealed-secrets, prometheus-operator-crds | déchiffrer les secrets, CRD ServiceMonitor |
-| -8 | cert-manager, cnpg-operator, mysql-operator, argo-rollouts, storage | CRD et opérateurs |
+| -8 | cert-manager, cnpg-operator, mysql-operator, argo-rollouts, keda, storage | CRD et opérateurs |
 | -7 | traefik, policies, network-policies, rbac | entrée HTTP, contrôle d'admission, isolation réseau, droits |
 | -6 | keycloak | IdP |
 | -5 | dex | dépend de Keycloak |
 | -4 | oauth2-proxy | dépend de dex |
 | -3 | argocd, headlamp, monitoring, logging | outils, en OIDC |
 | 0 | app-onboarding | AppProject `app`, Application `kube-app`, quota et limites du namespace `app` |
+| 0 | game-onboarding | AppProject `game`, Application `pod-invaders`, quotas et droits du jeu |
 
 ## Application
 
@@ -159,6 +166,17 @@ Ordre de déploiement (sync waves) :
 | Argo Rollouts | `platform/argo-rollouts` | canary de l'app : règle le poids de chaque version dans Traefik, lit le taux d'erreur dans Prometheus, annule si besoin. Déroulé : `kube-app/docs/release.md` |
 | Santé InnoDBCluster | `platform/argocd/values.yaml` | `Healthy` une fois `ONLINE`, pour que les migrations attendent la base |
 | Secrets de l'app | vault, puis `scripts/seal-secrets.py` | scellés directement dans `kube-app/deploy/overlays/prod/` |
+
+## Pod Invaders
+
+Jeu multijoueur dont les ennemis sont de vrais pods. `platform/game-onboarding` l'enregistre et garde les limites ; le code et le chart sont dans `kube-app` (`docs/game.md`).
+
+| Élément | Où | Rôle |
+|---|---|---|
+| Namespaces `game` et `arena` | `platform/namespaces` | serveurs de jeu d'un côté, pods cibles de l'autre. Pod Security `restricted`, VAP actives |
+| Role `pod-invaders` | `platform/game-onboarding` | seul droit du jeu : lire et supprimer des pods dans `arena`. L'AppProject `game` interdit au dépôt `kube-app` de créer un Role |
+| ResourceQuota | `platform/game-onboarding` | 30 pods au plus dans `arena`, 10 dans `game` |
+| KEDA | `platform/keda` | de 2 à 6 serveurs selon le nombre de joueurs, lu dans Prometheus. Ne surveille que `game` |
 
 ## Stockage
 

@@ -1,0 +1,21 @@
+---
+# Defaults for any container that sets no resources, so the quota can always be
+# evaluated.
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: game
+  namespace: game
+  labels:
+    app.kubernetes.io/name: game
+    app.kubernetes.io/component: quota
+spec:
+  limits:
+    - type: Container
+      defaultRequest:
+        cpu: 10m
+        memory: 16Mi
+      default:
+        memory: 64Mi
+      max:
+        memory: 256Mi
