@@ -17,3 +17,17 @@ helmCharts:
     valuesFile: values.yaml
     apiVersions:
       - monitoring.coreos.com/v1
+patches:
+  # The chart lets the operator change every admission webhook of the cluster, to
+  # renew the certificate of its own. Ours is disabled: read only. The "test"
+  # fails the build if a new chart version moves this rule.
+  - target:
+      kind: ClusterRole
+      name: keda-operator-minimal-cluster-role
+    patch: |-
+      - op: test
+        path: /rules/1/resources
+        value: [validatingwebhookconfigurations]
+      - op: replace
+        path: /rules/1/verbs
+        value: [get, list, watch]
